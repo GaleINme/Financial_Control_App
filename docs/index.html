@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Command — Personal Finance, Food, Health & Comms Hub for Android</title>
+  <meta name="description" content="Local-first dark-mode Android personal command center unifying Finance, Food Vision, Samsung Health via Health Connect, and Messaging with Gemini AI." />
+  <style>
+    :root {
+      --bg: #0A0D12;
+      --surface: #11161F;
+      --surface-2: #192230;
+      --border: #283548;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --emerald: #10B981;
+      --cyan: #38BDF8;
+      --amber: #F59E0B;
+      --violet: #A78BFA;
+      --coral: #F43F5E;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.14), transparent 42%),
+                  radial-gradient(circle at 85% 12%, rgba(167, 139, 250, 0.14), transparent 38%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0 32px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 14px var(--emerald);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .hero {
+      text-align: center;
+      padding: 36px 12px 44px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 16px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(120deg, var(--emerald), var(--cyan), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: var(--emerald);
+      color: #022C22;
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .meta-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 44px 0 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-tag {
+      display: inline-block;
+      width: fit-content;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tag-emerald { background: rgba(16,185,129,0.16); color: var(--emerald); }
+    .tag-amber   { background: rgba(245,158,11,0.16); color: var(--amber); }
+    .tag-cyan    { background: rgba(56,189,248,0.16); color: var(--cyan); }
+    .tag-violet  { background: rgba(167,139,250,0.16); color: var(--violet); }
+    .tag-coral   { background: rgba(244,63,94,0.16); color: var(--coral); }
+
+    .card h3 { font-size: 1.12rem; }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+
+    .steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--emerald);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+
+    .step h4 { font-size: 0.98rem; margin-bottom: 4px; }
+    .step p { color: var(--muted); font-size: 0.88rem; }
+
+    .privacy-box {
+      margin-top: 28px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(56,189,248,0.08));
+      border: 1px solid rgba(16,185,129,0.35);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .privacy-box h3 { color: var(--emerald); margin-bottom: 8px; }
+    .privacy-box p { color: var(--muted); font-size: 0.92rem; }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Pulse Command</span>
+      </div>
+      <div class="nav-links">
+        <a href="#modules">Modules</a>
+        <a href="#install">Phone Install</a>
+        <a href="https://github.com/GaleINme/Financial_Control_App/releases">Releases</a>
+        <a href="https://github.com/GaleINme/Financial_Control_App">GitHub Repo</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="badge">v1.0.0 · Native Android · Kotlin &amp; Jetpack Compose</div>
+      <h1>Your Private <span class="gradient-text">Command Center</span> for Finance, Food, Health &amp; Comms</h1>
+      <p class="subtitle">
+        Local-first personal lifestyle and financial control built in Material 3 Dark Mode.
+        Sync Samsung Health via Health Connect, scan meals &amp; bank statements with Gemini AI,
+        and unify WhatsApp, Messenger, and Instagram without cloud lock-in.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/GaleINme/Financial_Control_App/releases/download/v1.0.0/PulseCommand-v1.0.0.apk">
+          ⬇ Download APK (v1.0.0)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/GaleINme/Financial_Control_App/releases/latest">
+          All Releases &amp; Notes
+        </a>
+      </div>
+      <p class="meta-note">Android 8.0+ (API 26) · Direct wireless install on your phone — no USB cable required</p>
+    </section>
+
+    <h2 id="modules" class="section-title">Five Integrated Modules</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag tag-violet">Dashboard</span>
+        <h3>Unified Command Center</h3>
+        <p>Net cashflow, Financial Power score, Net Calorie Balance (Food vs. Health Connect burn), vitals snapshot, unread message counts, and a 1-tap Gemini Daily Brief.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-emerald">Finance</span>
+        <h3>Financial Monitor</h3>
+        <p>Upload PDF, CSV, or screenshot statements with SHA-256 deduplication review, optional banking/e-wallet notification capture, recurring detector, Financial Power Index, and internal Estimated Credit Health.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-amber">Food Vision</span>
+        <h3>AI Meal &amp; Calorie Tracker</h3>
+        <p>Snap photos via CameraX or pick from Gallery. Gemini estimates Asian/Malaysian &amp; Western dishes, portions, calories, and macros synced with your daily burn ring.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-cyan">Health Connect</span>
+        <h3>Samsung Health Auto-Sync</h3>
+        <p>Pulls Steps, Sleep, Heart Rate, Active/Total Calories, Exercise, and Weight automatically via WorkManager, with manual/screenshot fallback for Stress &amp; Energy Score plus AI trend analysis.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-coral">Comms Hub</span>
+        <h3>Unified Messaging Inbox</h3>
+        <p>Captures WhatsApp, WhatsApp Business, Messenger, and Instagram alerts locally. Pin VIPs, mute noisy groups, swipe to mark read, tap to jump straight into chat, or send inline replies.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-emerald">Privacy &amp; Backup</span>
+        <h3>Encrypted Local Control</h3>
+        <p>Room DB on-device storage, BiometricPrompt app lock, EncryptedSharedPreferences for your Gemini API key, and full local JSON/CSV backup &amp; restore.</p>
+      </div>
+    </div>
+
+    <h2 id="install" class="section-title">Install Directly on Your Phone (No Cable)</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Download the APK</h4>
+        <p>Open this page on your Android phone and tap <strong>Download APK (v1.0.0)</strong> above.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Allow &amp; Install</h4>
+        <p>Tap the downloaded <code>PulseCommand-v1.0.0.apk</code> file. If Android asks, enable <em>Install unknown apps</em> for your browser, then tap Install.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Add Gemini Key</h4>
+        <p>Open <strong>Settings</strong> (top-right gear) and paste your Google Gemini API key (encrypted locally on device).</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h4>Connect Health &amp; Comms</h4>
+        <p>Grant Health Connect in the <strong>Health</strong> tab (enable Samsung Health → Settings → Health Connect) and Notification Access in <strong>Comms</strong>.</p>
+      </div>
+    </div>
+
+    <div class="privacy-box">
+      <h3>Local-First Privacy Guarantee</h3>
+      <p>
+        Pulse Command has no backend server and collects zero telemetry. Financial transactions, meal photos, Health Connect snapshots,
+        and notifications remain strictly inside your device's Room database. Data is sent to the Google Gemini API only when you
+        explicitly trigger statement parsing, meal analysis, health insights, or the Daily Brief using your own API key.
+      </p>
+    </div>
+
+    <footer>
+      <span>Pulse Command · Built with Kotlin, Jetpack Compose &amp; Material 3</span>
+      <a href="https://github.com/GaleINme/Financial_Control_App">github.com/GaleINme/Financial_Control_App</a>
+    </footer>
+  </div>
+</body>
+</html>
