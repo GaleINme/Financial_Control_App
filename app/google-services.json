@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "329405867648",
+    "project_id": "com-example-financialcon-2db1d",
+    "storage_bucket": "com-example-financialcon-2db1d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:329405867648:android:7a778a783a253aff7c6865",
+        "android_client_info": {
+          "package_name": "com.example.financialcontrolapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBr7JLsxCXA_dekWa-a8lYLvrl5-0B3t0g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
