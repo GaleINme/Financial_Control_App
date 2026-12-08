@@ -299,15 +299,15 @@ fun HealthScreen(viewModel: HealthViewModel) {
                     ) {
                         Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Screenshot Fallback")
+                        Text("Screenshot", maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = { showManualDialog = true },
-                        modifier = Modifier.weight(0.9f),
+                        modifier = Modifier.weight(1f),
                     ) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Manual Input")
+                        Text("Manual Input", maxLines = 1, softWrap = false)
                     }
                 }
             }

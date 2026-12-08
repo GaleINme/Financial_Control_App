@@ -15,6 +15,7 @@ import com.example.financialcontrolapp.data.remote.AiStatementParseResponse
 import com.example.financialcontrolapp.data.remote.GeminiApiService
 import com.example.financialcontrolapp.data.remote.GeminiContent
 import com.example.financialcontrolapp.data.remote.GeminiGenerateRequest
+import com.example.financialcontrolapp.data.remote.GeminiGenerateResponse
 import com.example.financialcontrolapp.data.remote.GeminiGenerationConfig
 import com.example.financialcontrolapp.data.remote.GeminiInlineData
 import com.example.financialcontrolapp.data.remote.GeminiPart
@@ -38,6 +39,7 @@ class GeminiRepository(
         ignoreUnknownKeys = true
         isLenient = true
         coerceInputValues = true
+        encodeDefaults = true
     }
 
     private val apiService: GeminiApiService by lazy {
@@ -216,11 +218,23 @@ class GeminiRepository(
                 responseMimeType = "application/json",
             ),
         )
-        val response = apiService.generateContent(
-            model = model,
-            apiKey = apiKey,
-            request = request,
-        )
+        val response = try {
+            apiService.generateContent(
+                endpointUrl = GeminiApiService.resolveEndpointUrl(apiKey, model),
+                apiKey = apiKey.trim(),
+                request = request,
+            )
+        } catch (http: retrofit2.HttpException) {
+            val detail = runCatching {
+                val rawBody = http.response()?.errorBody()?.string().orEmpty()
+                json.decodeFromString<GeminiGenerateResponse>(rawBody).error?.message
+                    ?: rawBody.take(240)
+            }.getOrNull().orEmpty()
+            error(
+                if (detail.isNotBlank()) "Gemini API HTTP ${http.code()}: $detail"
+                else "Gemini API HTTP ${http.code()}",
+            )
+        }
         response.error?.let { err ->
             error("Gemini API error (${err.code ?: "?"}): ${err.message ?: "Unknown error"}")
         }

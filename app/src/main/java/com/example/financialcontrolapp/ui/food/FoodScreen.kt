@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -446,14 +447,23 @@ private fun MealReviewDialog(
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     MealEntity.MEAL_TAGS.forEach { tag ->
                         FilterChip(
                             selected = mealTag == tag,
                             onClick = { mealTag = tag },
-                            label = { Text(tag, style = MaterialTheme.typography.labelSmall) },
+                            label = {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
                         )
                     }
                 }
@@ -471,7 +481,7 @@ private fun MealReviewDialog(
                     OutlinedTextField(
                         value = proteinText,
                         onValueChange = { proteinText = it },
-                        label = { Text("Protein (g)") },
+                        label = { Text("Protein g", maxLines = 1, softWrap = false) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -479,7 +489,7 @@ private fun MealReviewDialog(
                     OutlinedTextField(
                         value = carbsText,
                         onValueChange = { carbsText = it },
-                        label = { Text("Carbs (g)") },
+                        label = { Text("Carbs g", maxLines = 1, softWrap = false) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -487,7 +497,7 @@ private fun MealReviewDialog(
                     OutlinedTextField(
                         value = fatText,
                         onValueChange = { fatText = it },
-                        label = { Text("Fat (g)") },
+                        label = { Text("Fat g", maxLines = 1, softWrap = false) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),

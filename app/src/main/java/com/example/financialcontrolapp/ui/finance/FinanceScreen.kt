@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -230,10 +232,16 @@ fun FinanceScreen(viewModel: FinanceViewModel) {
         item {
             val a = state.analytics
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                CommandCard(modifier = Modifier.weight(1f)) {
+                CommandCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
                     Text("Financial Power", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
                     Text(
                         text = "${a.financialPowerScore}/100",
@@ -253,7 +261,11 @@ fun FinanceScreen(viewModel: FinanceViewModel) {
                     )
                 }
 
-                CommandCard(modifier = Modifier.weight(1f)) {
+                CommandCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
                     Text("Est. Credit Health", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
                     Text(
                         text = "${a.estimatedCreditHealthScore}",

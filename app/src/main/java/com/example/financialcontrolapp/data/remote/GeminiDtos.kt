@@ -1,6 +1,5 @@
 package com.example.financialcontrolapp.data.remote
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // --- Gemini REST API Request / Response DTOs ---
@@ -20,13 +19,11 @@ data class GeminiContent(
 @Serializable
 data class GeminiPart(
     val text: String? = null,
-    @SerialName("inline_data")
     val inlineData: GeminiInlineData? = null,
 )
 
 @Serializable
 data class GeminiInlineData(
-    @SerialName("mime_type")
     val mimeType: String,
     val data: String,
 )
