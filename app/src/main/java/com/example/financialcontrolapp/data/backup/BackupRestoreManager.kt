@@ -49,29 +49,75 @@ class BackupRestoreManager(
         encodeDefaults = true
     }
 
+    suspend fun serializeBackupJson(): Pair<String, BackupSummary> = withContext(Dispatchers.IO) {
+        val payload = FullBackupPayload(
+            settings = preferencesRepository.getSettingsOnce(),
+            transactions = database.transactionDao().getAllTransactionsOnce(),
+            meals = database.mealDao().getAllMealsOnce(),
+            healthSnapshots = database.healthSnapshotDao().getAllSnapshotsOnce(),
+            notifications = database.notificationDao().getAllNotificationsOnce(),
+            senderPreferences = database.notificationDao().getAllSenderPreferencesOnce(),
+            aiInsights = database.aiInsightDao().getAllInsightsOnce(),
+        )
+        val serialized = json.encodeToString(payload)
+        val summary = BackupSummary(
+            transactionsCount = payload.transactions.size,
+            mealsCount = payload.meals.size,
+            healthDaysCount = payload.healthSnapshots.size,
+            notificationsCount = payload.notifications.size,
+        )
+        serialized to summary
+    }
+
+    suspend fun restoreFromBackupJson(content: String): BackupSummary = withContext(Dispatchers.IO) {
+        val payload = json.decodeFromString<FullBackupPayload>(content)
+        preferencesRepository.restoreSettings(payload.settings)
+        database.transactionDao().replaceAll(payload.transactions)
+        database.mealDao().replaceAll(payload.meals)
+        database.healthSnapshotDao().replaceAll(payload.healthSnapshots)
+        database.notificationDao().replaceAllNotifications(
+            notifications = payload.notifications,
+            preferences = payload.senderPreferences,
+        )
+        database.aiInsightDao().replaceAll(payload.aiInsights)
+
+        BackupSummary(
+            transactionsCount = payload.transactions.size,
+            mealsCount = payload.meals.size,
+            healthDaysCount = payload.healthSnapshots.size,
+            notificationsCount = payload.notifications.size,
+        )
+    }
+
+    suspend fun hasAnyLocalData(): Boolean = withContext(Dispatchers.IO) {
+        database.transactionDao().getAllTransactionsOnce().isNotEmpty() ||
+            database.mealDao().getAllMealsOnce().isNotEmpty() ||
+            database.healthSnapshotDao().getAllSnapshotsOnce().isNotEmpty() ||
+            database.notificationDao().getAllNotificationsOnce().isNotEmpty() ||
+            database.aiInsightDao().getAllInsightsOnce().isNotEmpty()
+    }
+
+    suspend fun clearAllLocalData(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            database.transactionDao().replaceAll(emptyList())
+            database.mealDao().replaceAll(emptyList())
+            database.healthSnapshotDao().replaceAll(emptyList())
+            database.notificationDao().replaceAllNotifications(
+                notifications = emptyList(),
+                preferences = emptyList(),
+            )
+            database.aiInsightDao().replaceAll(emptyList())
+        }
+    }
+
     suspend fun exportFullJsonBackup(targetUri: Uri): Result<BackupSummary> = withContext(Dispatchers.IO) {
         runCatching {
-            val payload = FullBackupPayload(
-                settings = preferencesRepository.getSettingsOnce(),
-                transactions = database.transactionDao().getAllTransactionsOnce(),
-                meals = database.mealDao().getAllMealsOnce(),
-                healthSnapshots = database.healthSnapshotDao().getAllSnapshotsOnce(),
-                notifications = database.notificationDao().getAllNotificationsOnce(),
-                senderPreferences = database.notificationDao().getAllSenderPreferencesOnce(),
-                aiInsights = database.aiInsightDao().getAllInsightsOnce(),
-            )
-            val serialized = json.encodeToString(payload)
+            val (serialized, summary) = serializeBackupJson()
             context.contentResolver.openOutputStream(targetUri)?.use { stream ->
                 stream.write(serialized.toByteArray(Charsets.UTF_8))
                 stream.flush()
             } ?: error("Unable to open destination file for JSON export.")
-
-            BackupSummary(
-                transactionsCount = payload.transactions.size,
-                mealsCount = payload.meals.size,
-                healthDaysCount = payload.healthSnapshots.size,
-                notificationsCount = payload.notifications.size,
-            )
+            summary
         }
     }
 
@@ -80,24 +126,7 @@ class BackupRestoreManager(
             val content = context.contentResolver.openInputStream(sourceUri)?.bufferedReader()?.use {
                 it.readText()
             } ?: error("Unable to read selected JSON backup file.")
-
-            val payload = json.decodeFromString<FullBackupPayload>(content)
-            preferencesRepository.restoreSettings(payload.settings)
-            database.transactionDao().replaceAll(payload.transactions)
-            database.mealDao().replaceAll(payload.meals)
-            database.healthSnapshotDao().replaceAll(payload.healthSnapshots)
-            database.notificationDao().replaceAllNotifications(
-                notifications = payload.notifications,
-                preferences = payload.senderPreferences,
-            )
-            database.aiInsightDao().replaceAll(payload.aiInsights)
-
-            BackupSummary(
-                transactionsCount = payload.transactions.size,
-                mealsCount = payload.meals.size,
-                healthDaysCount = payload.healthSnapshots.size,
-                notificationsCount = payload.notifications.size,
-            )
+            restoreFromBackupJson(content)
         }
     }
 

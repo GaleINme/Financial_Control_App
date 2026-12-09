@@ -11,6 +11,7 @@ import com.example.financialcontrolapp.data.repository.FinanceRepository
 import com.example.financialcontrolapp.data.repository.FoodRepository
 import com.example.financialcontrolapp.data.repository.GeminiRepository
 import com.example.financialcontrolapp.data.repository.HealthRepository
+import com.example.financialcontrolapp.data.sync.GoogleDriveSyncManager
 import com.example.financialcontrolapp.domain.security.BiometricAuthManager
 import com.example.financialcontrolapp.service.health.HealthConnectManager
 
@@ -30,6 +31,14 @@ class AppContainer(context: Context) {
             context = appContext,
             database = database,
             preferencesRepository = userPreferencesRepository,
+        )
+    }
+
+    val googleDriveSyncManager: GoogleDriveSyncManager by lazy {
+        GoogleDriveSyncManager(
+            context = appContext,
+            preferencesRepository = userPreferencesRepository,
+            backupRestoreManager = backupRestoreManager,
         )
     }
 

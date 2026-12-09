@@ -16,8 +16,8 @@ android {
         applicationId = "com.example.financialcontrolapp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.2"
+        versionCode = 3
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -75,6 +75,10 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
+    // Google Sign-In & Drive OAuth Authorization
+    implementation(libs.play.services.auth)
 
     // Background Sync
     implementation(libs.androidx.work.runtime.ktx)

@@ -3,6 +3,7 @@ package com.example.financialcontrolapp
 import android.app.Application
 import com.example.financialcontrolapp.di.AppContainer
 import com.example.financialcontrolapp.service.health.HealthSyncWorker
+import com.example.financialcontrolapp.service.sync.DriveSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,9 @@ class FinancialControlApplication : Application() {
             val settings = container.userPreferencesRepository.getSettingsOnce()
             if (settings.backgroundHealthSyncEnabled) {
                 HealthSyncWorker.schedulePeriodicSync(this@FinancialControlApplication)
+            }
+            if (settings.isSignedInWithGoogle && settings.autoDriveSyncEnabled) {
+                DriveSyncWorker.schedulePeriodicSync(this@FinancialControlApplication)
             }
         }
     }

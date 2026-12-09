@@ -9,8 +9,11 @@ import com.example.financialcontrolapp.data.backup.BackupRestoreManager
 import com.example.financialcontrolapp.data.preferences.SecurePrefsManager
 import com.example.financialcontrolapp.data.preferences.UserPreferencesRepository
 import com.example.financialcontrolapp.data.preferences.UserSettings
+import com.example.financialcontrolapp.data.sync.CloudSyncState
+import com.example.financialcontrolapp.data.sync.GoogleDriveSyncManager
 import com.example.financialcontrolapp.di.AppContainer
 import com.example.financialcontrolapp.service.health.HealthSyncWorker
+import com.example.financialcontrolapp.service.sync.DriveSyncWorker
 import com.example.financialcontrolapp.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +25,7 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val apiKey: String = "",
     val settings: UserSettings = UserSettings(),
+    val cloudSyncState: CloudSyncState = CloudSyncState(),
     val isBusy: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null,
@@ -31,22 +35,31 @@ class SettingsViewModel(
     private val securePrefsManager: SecurePrefsManager,
     private val preferencesRepository: UserPreferencesRepository,
     private val backupRestoreManager: BackupRestoreManager,
+    private val googleDriveSyncManager: GoogleDriveSyncManager,
 ) : ViewModel() {
 
     private val isBusy = MutableStateFlow(false)
     private val statusMessage = MutableStateFlow<String?>(null)
     private val errorMessage = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<SettingsUiState> = combine(
+    private val persistentState = combine(
         securePrefsManager.apiKeyFlow,
         preferencesRepository.settingsFlow,
+        googleDriveSyncManager.syncState,
+    ) { key, settings, syncState ->
+        Triple(key, settings, syncState)
+    }
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        persistentState,
         isBusy,
         statusMessage,
         errorMessage,
-    ) { key, settings, busy, status, err ->
+    ) { (key, settings, syncState), busy, status, err ->
         SettingsUiState(
             apiKey = key,
             settings = settings,
+            cloudSyncState = syncState,
             isBusy = busy,
             statusMessage = status,
             errorMessage = err,
@@ -63,11 +76,86 @@ class SettingsViewModel(
         }
     }
 
+    fun setAutoDriveSync(context: Context, enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoDriveSyncEnabled(enabled)
+            if (enabled) {
+                DriveSyncWorker.schedulePeriodicSync(context)
+                statusMessage.value = "Automatic Google Drive sync enabled."
+            } else {
+                DriveSyncWorker.cancelAllSync(context)
+                statusMessage.value = "Automatic Google Drive sync paused."
+            }
+        }
+    }
+
+    fun syncToGoogleDriveNow() {
+        runIoTask {
+            googleDriveSyncManager.syncNow(interactive = true)
+                .onSuccess { uploaded ->
+                    val s = uploaded.summary
+                    statusMessage.value =
+                        "Synced to Google Drive (${s.transactionsCount} tx, ${s.mealsCount} meals, ${s.healthDaysCount} health days)."
+                }
+                .onFailure { err ->
+                    errorMessage.value = err.message ?: "Google Drive sync failed."
+                }
+        }
+    }
+
+    fun restoreFromGoogleDrive() {
+        runIoTask {
+            googleDriveSyncManager.restoreFromDrive()
+                .onSuccess { s ->
+                    statusMessage.value =
+                        "Restored from Google Drive (${s.transactionsCount} tx, ${s.mealsCount} meals, ${s.healthDaysCount} health days)."
+                }
+                .onFailure { err ->
+                    errorMessage.value = err.message ?: "Google Drive restore failed."
+                }
+        }
+    }
+
+    fun signOutGoogleAccount() {
+        runIoTask {
+            googleDriveSyncManager.signOut()
+                .onFailure { err ->
+                    errorMessage.value = err.message ?: "Unable to sign out."
+                }
+        }
+    }
+
+    fun clearAppData(alsoClearDriveBackup: Boolean) {
+        runIoTask {
+            backupRestoreManager.clearAllLocalData()
+                .onSuccess {
+                    if (alsoClearDriveBackup) {
+                        googleDriveSyncManager.deleteCloudBackup()
+                            .onSuccess {
+                                statusMessage.value =
+                                    "Cleared all local app data and removed Google Drive backup."
+                            }
+                            .onFailure { err ->
+                                errorMessage.value =
+                                    "Local data cleared, but could not delete Drive backup: ${err.message}"
+                            }
+                    } else {
+                        statusMessage.value =
+                            "Cleared all local app data. Your Google Drive backup was left untouched."
+                    }
+                }
+                .onFailure { err ->
+                    errorMessage.value = err.message ?: "Failed to clear local app data."
+                }
+        }
+    }
+
     fun saveAiConfig(apiKey: String, modelName: String) {
         viewModelScope.launch {
             securePrefsManager.setGeminiApiKey(apiKey)
             preferencesRepository.updateGeminiModel(modelName)
-            statusMessage.value = "Saved Gemini API key (encrypted) and model ($modelName)."
+            val resolved = UserSettings.migrateDeprecatedModel(modelName)
+            statusMessage.value = "Saved Gemini API key (encrypted) and model ($resolved)."
         }
     }
 
@@ -201,6 +289,7 @@ class SettingsViewModel(
                         securePrefsManager = container.securePrefsManager,
                         preferencesRepository = container.userPreferencesRepository,
                         backupRestoreManager = container.backupRestoreManager,
+                        googleDriveSyncManager = container.googleDriveSyncManager,
                     ) as T
                 }
             }

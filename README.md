@@ -52,19 +52,21 @@ Open this page or the live GitHub Page directly on your Android phone:
 
 ---
 
-## Local-First Privacy & Security
-- **100% Local Storage:** All transactions, meals, health snapshots, and cached notifications stay in Room DB on your device.
-- **Encrypted Secrets:** Your Gemini API key is stored in hardware-backed `EncryptedSharedPreferences`.
+## Privacy, Security & Cloud Sync
+- **Google Sign-In Gate & Private Drive Sync:** Sign in with your Google account to unlock the app and automatically back up/restore all transactions, meals, health snapshots, notifications, and settings to Google Drive's hidden `appDataFolder` space (accessible only by Pulse Command).
+- **Encrypted Secrets:** Your Gemini API key stays strictly on-device inside hardware-backed `EncryptedSharedPreferences`.
 - **Biometric Lock:** Optional AndroidX `BiometricPrompt` lock on app launch.
-- **Full Backup & Restore:** One-tap local JSON full backup/restore and CSV transaction export/import in Settings.
+- **Full Backup, Restore & Reset:** Automatic Google Drive sync, one-tap local JSON backup/restore, CSV export/import, and a one-tap **Clear App Data (Start Fresh)** control in Settings.
 
 ---
 
 ## First-Run Device Setup
-1. Tap the **Settings** gear icon (top-right) and enter your **Google Gemini API Key** (default model: `gemini-4-hydrogen`).
-2. Open **Health** → tap **Grant** for Health Connect permissions → in Samsung Health enable **Settings → Health Connect**.
-3. Open **Comms** → tap **Open Settings** on the onboarding banner to enable Android Notification Access.
-4. *(Optional)* Enable **Biometric Lock** and **Real-Time Payment Capture** in Settings.
+1. **Google Cloud Console (one-time OAuth setup for Google Sign-In & Drive Sync):** Enable the **Google Drive API**, configure the OAuth consent screen (add your email as a test user if in Testing mode), and create an **Android OAuth 2.0 Client ID** matching package `com.example.financialcontrolapp` and your signing SHA-1 fingerprint.
+2. Launch the app and tap **Continue with Google** (existing Google Drive backups are restored automatically on a fresh device).
+3. Tap the **Settings** gear icon (top-right) and enter your **Google Gemini API Key** (default model: `gemini-4-hydrogen`).
+4. Open **Health** → tap **Grant** for Health Connect permissions → in Samsung Health enable **Settings → Health Connect**.
+5. Open **Comms** → tap **Open Settings** on the onboarding banner to enable Android Notification Access.
+6. *(Optional)* Enable **Biometric Lock** and **Real-Time Payment Capture** in Settings.
 
 ---
 
