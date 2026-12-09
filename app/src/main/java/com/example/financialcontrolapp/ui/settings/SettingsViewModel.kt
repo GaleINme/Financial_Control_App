@@ -11,6 +11,7 @@ import com.example.financialcontrolapp.data.preferences.UserPreferencesRepositor
 import com.example.financialcontrolapp.data.preferences.UserSettings
 import com.example.financialcontrolapp.di.AppContainer
 import com.example.financialcontrolapp.service.health.HealthSyncWorker
+import com.example.financialcontrolapp.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,12 @@ class SettingsViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState(),
     )
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            preferencesRepository.setThemeMode(mode)
+        }
+    }
 
     fun saveAiConfig(apiKey: String, modelName: String) {
         viewModelScope.launch {

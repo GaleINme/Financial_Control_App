@@ -61,7 +61,7 @@ Open this page or the live GitHub Page directly on your Android phone:
 ---
 
 ## First-Run Device Setup
-1. Tap the **Settings** gear icon (top-right) and enter your **Google Gemini API Key** (default model: `gemini-2.5-flash`).
+1. Tap the **Settings** gear icon (top-right) and enter your **Google Gemini API Key** (default model: `gemini-4-hydrogen`).
 2. Open **Health** → tap **Grant** for Health Connect permissions → in Samsung Health enable **Settings → Health Connect**.
 3. Open **Comms** → tap **Open Settings** on the onboarding banner to enable Android Notification Access.
 4. *(Optional)* Enable **Biometric Lock** and **Real-Time Payment Capture** in Settings.

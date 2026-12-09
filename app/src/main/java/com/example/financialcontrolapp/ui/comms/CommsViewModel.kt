@@ -30,6 +30,7 @@ data class CommsUiState(
     val showMuted: Boolean = false,
     val visibleItems: List<CommsFeedItem> = emptyList(),
     val totalActiveUnread: Int = 0,
+    val filterCounts: Map<CommsFilter, Int> = emptyMap(),
     val mutedSenders: List<SenderPreferenceEntity> = emptyList(),
     val statusMessage: String? = null,
     val errorMessage: String? = null,
@@ -61,6 +62,20 @@ class CommsViewModel(
     ) { allItems, senderPrefs, (access, filter, includeMuted), (status, err) ->
         val nonMuted = allItems.filterNot { it.isMuted }
         val baseList = if (includeMuted) allItems else nonMuted
+        val counts = mapOf(
+            CommsFilter.ALL to nonMuted.size,
+            CommsFilter.VIP to nonMuted.count { it.isVip },
+            CommsFilter.WHATSAPP to nonMuted.count {
+                it.packageName == CommandCenterNotificationListenerService.PKG_WHATSAPP ||
+                    it.packageName == CommandCenterNotificationListenerService.PKG_WHATSAPP_BUSINESS
+            },
+            CommsFilter.MESSENGER to nonMuted.count {
+                it.packageName == CommandCenterNotificationListenerService.PKG_MESSENGER
+            },
+            CommsFilter.INSTAGRAM to nonMuted.count {
+                it.packageName == CommandCenterNotificationListenerService.PKG_INSTAGRAM
+            },
+        )
         val filtered = baseList.filter { item ->
             when (filter) {
                 CommsFilter.ALL -> true
@@ -77,6 +92,7 @@ class CommsViewModel(
             showMuted = includeMuted,
             visibleItems = filtered,
             totalActiveUnread = nonMuted.size,
+            filterCounts = counts,
             mutedSenders = senderPrefs.filter { it.isMuted },
             statusMessage = status,
             errorMessage = err,

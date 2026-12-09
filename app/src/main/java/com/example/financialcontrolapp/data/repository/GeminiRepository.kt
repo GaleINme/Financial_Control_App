@@ -14,6 +14,7 @@ import com.example.financialcontrolapp.data.remote.AiHealthScreenshotResponse
 import com.example.financialcontrolapp.data.remote.AiStatementParseResponse
 import com.example.financialcontrolapp.data.remote.GeminiApiService
 import com.example.financialcontrolapp.data.remote.GeminiContent
+import com.example.financialcontrolapp.data.remote.GeminiEndpointGateway
 import com.example.financialcontrolapp.data.remote.GeminiGenerateRequest
 import com.example.financialcontrolapp.data.remote.GeminiGenerateResponse
 import com.example.financialcontrolapp.data.remote.GeminiGenerationConfig
@@ -40,7 +41,11 @@ class GeminiRepository(
         isLenient = true
         coerceInputValues = true
         encodeDefaults = true
+        explicitNulls = false
     }
+
+    @Volatile
+    private var cachedGateway: Pair<Int, GeminiEndpointGateway>? = null
 
     private val apiService: GeminiApiService by lazy {
         val client = OkHttpClient.Builder()
@@ -206,7 +211,7 @@ class GeminiRepository(
         }
 
     private suspend fun executePrompt(parts: List<GeminiPart>): String {
-        val apiKey = securePrefsManager.getGeminiApiKey()
+        val apiKey = securePrefsManager.getGeminiApiKey().trim()
         if (apiKey.isBlank()) {
             error("Gemini API key is not configured. Add your API key in Settings first.")
         }
@@ -214,31 +219,57 @@ class GeminiRepository(
         val request = GeminiGenerateRequest(
             contents = listOf(GeminiContent(parts = parts)),
             generationConfig = GeminiGenerationConfig(
-                temperature = 0.2,
                 responseMimeType = "application/json",
             ),
         )
-        val response = try {
-            apiService.generateContent(
-                endpointUrl = GeminiApiService.resolveEndpointUrl(apiKey, model),
-                apiKey = apiKey.trim(),
-                request = request,
-            )
-        } catch (http: retrofit2.HttpException) {
-            val detail = runCatching {
-                val rawBody = http.response()?.errorBody()?.string().orEmpty()
-                json.decodeFromString<GeminiGenerateResponse>(rawBody).error?.message
-                    ?: rawBody.take(240)
-            }.getOrNull().orEmpty()
-            error(
-                if (detail.isNotBlank()) "Gemini API HTTP ${http.code()}: $detail"
-                else "Gemini API HTTP ${http.code()}",
-            )
+        val keyHash = apiKey.hashCode()
+        val preferredGateway = cachedGateway?.takeIf { it.first == keyHash }?.second
+        val gateways = GeminiApiService.candidateGateways(apiKey, preferredGateway)
+
+        var response: GeminiGenerateResponse? = null
+        var firstGatewayError: Pair<Int, String>? = null
+
+        for ((index, gateway) in gateways.withIndex()) {
+            try {
+                response = apiService.generateContent(
+                    endpointUrl = GeminiApiService.buildEndpointUrl(gateway, model),
+                    apiKey = apiKey,
+                    request = request,
+                )
+                cachedGateway = keyHash to gateway
+                break
+            } catch (http: retrofit2.HttpException) {
+                val detail = extractHttpErrorDetail(http)
+                val isMismatch = GeminiApiService.isGatewayMismatchError(http.code(), detail)
+                if (isMismatch && index < gateways.lastIndex) {
+                    if (firstGatewayError == null) {
+                        firstGatewayError = http.code() to detail
+                    }
+                    continue
+                }
+                val (reportCode, reportDetail) = if (firstGatewayError != null && isMismatch) {
+                    firstGatewayError
+                } else {
+                    http.code() to detail
+                }
+                val hint = if (firstGatewayError != null && isMismatch) {
+                    " Verify that your key is enabled for the Gemini Developer API (Google AI Studio) or Vertex AI Express Mode."
+                } else {
+                    ""
+                }
+                error(
+                    if (reportDetail.isNotBlank()) "Gemini API HTTP $reportCode: $reportDetail$hint"
+                    else "Gemini API HTTP $reportCode$hint",
+                )
+            }
         }
-        response.error?.let { err ->
+
+        val resolvedResponse = response
+            ?: error("Gemini request failed without a response.")
+        resolvedResponse.error?.let { err ->
             error("Gemini API error (${err.code ?: "?"}): ${err.message ?: "Unknown error"}")
         }
-        val text = response.candidates.firstOrNull()?.content?.parts
+        val text = resolvedResponse.candidates.firstOrNull()?.content?.parts
             ?.mapNotNull { it.text }
             ?.joinToString("")
             .orEmpty()
@@ -246,6 +277,14 @@ class GeminiRepository(
             error("Gemini returned an empty response. Check your model name and API quota.")
         }
         return text
+    }
+
+    private fun extractHttpErrorDetail(http: retrofit2.HttpException): String {
+        val rawBody = runCatching { http.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
+        val parsedMessage = runCatching {
+            json.decodeFromString<GeminiGenerateResponse>(rawBody).error?.message
+        }.getOrNull()
+        return parsedMessage?.takeIf { it.isNotBlank() } ?: rawBody.take(240)
     }
 
     private fun encodeUriToInlineData(uri: Uri, requestedMimeType: String): GeminiInlineData {

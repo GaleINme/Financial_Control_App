@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.financialcontrolapp.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,7 @@ private val Context.userSettingsDataStore: DataStore<Preferences> by preferences
 
 @Serializable
 data class UserSettings(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
     val currency: String = DEFAULT_CURRENCY,
     val dailyCalorieTarget: Int = 2100,
@@ -36,8 +38,30 @@ data class UserSettings(
     val watchedPaymentPackages: Set<String> = DEFAULT_PAYMENT_PACKAGES,
 ) {
     companion object {
-        const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
         const val DEFAULT_CURRENCY = "MYR"
+
+        val PRESET_GEMINI_MODELS = listOf(
+            "gemini-4-hydrogen",
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-4-carbon",
+        )
+
+        fun migrateDeprecatedModel(model: String?): String {
+            val cleaned = model?.trim()?.removePrefix("models/").orEmpty()
+            if (cleaned.isBlank()) return DEFAULT_GEMINI_MODEL
+            return when (cleaned) {
+                "gemini-2.5-flash" -> DEFAULT_GEMINI_MODEL
+                "gemini-2.5-pro" -> "gemini-3.8-flash"
+                "gemini-2.0-flash",
+                "gemini-2.0-flash-001",
+                "gemini-2.0-flash-lite",
+                "gemini-2.0-flash-lite-001",
+                -> "gemini-3.5-flash-lite"
+                else -> cleaned
+            }
+        }
 
         val DEFAULT_PAYMENT_PACKAGES = setOf(
             "com.maybank2u.life", // Maybank MAE
@@ -57,6 +81,7 @@ data class UserSettings(
 class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val GEMINI_MODEL = stringPreferencesKey("gemini_model")
         val CURRENCY = stringPreferencesKey("currency")
         val DAILY_CALORIE_TARGET = intPreferencesKey("daily_calorie_target")
@@ -72,9 +97,14 @@ class UserPreferencesRepository(private val context: Context) {
         val WATCHED_PAYMENT_PACKAGES = stringSetPreferencesKey("watched_payment_packages")
     }
 
+    val themeModeFlow: Flow<ThemeMode> = context.userSettingsDataStore.data.map { prefs ->
+        ThemeMode.fromStored(prefs[Keys.THEME_MODE])
+    }
+
     val settingsFlow: Flow<UserSettings> = context.userSettingsDataStore.data.map { prefs ->
         UserSettings(
-            geminiModel = prefs[Keys.GEMINI_MODEL] ?: UserSettings.DEFAULT_GEMINI_MODEL,
+            themeMode = ThemeMode.fromStored(prefs[Keys.THEME_MODE]),
+            geminiModel = UserSettings.migrateDeprecatedModel(prefs[Keys.GEMINI_MODEL]),
             currency = prefs[Keys.CURRENCY] ?: UserSettings.DEFAULT_CURRENCY,
             dailyCalorieTarget = prefs[Keys.DAILY_CALORIE_TARGET] ?: 2100,
             dailyProteinTargetGrams = prefs[Keys.DAILY_PROTEIN_TARGET] ?: 130,
@@ -93,8 +123,12 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun getSettingsOnce(): UserSettings = settingsFlow.first()
 
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.userSettingsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
     suspend fun updateGeminiModel(model: String) {
-        val cleaned = model.trim().ifBlank { UserSettings.DEFAULT_GEMINI_MODEL }
+        val cleaned = UserSettings.migrateDeprecatedModel(model)
         context.userSettingsDataStore.edit { it[Keys.GEMINI_MODEL] = cleaned }
     }
 
@@ -142,7 +176,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun restoreSettings(settings: UserSettings) {
         context.userSettingsDataStore.edit { prefs ->
-            prefs[Keys.GEMINI_MODEL] = settings.geminiModel
+            prefs[Keys.THEME_MODE] = settings.themeMode.name
+            prefs[Keys.GEMINI_MODEL] = UserSettings.migrateDeprecatedModel(settings.geminiModel)
             prefs[Keys.CURRENCY] = settings.currency
             prefs[Keys.DAILY_CALORIE_TARGET] = settings.dailyCalorieTarget
             prefs[Keys.DAILY_PROTEIN_TARGET] = settings.dailyProteinTargetGrams

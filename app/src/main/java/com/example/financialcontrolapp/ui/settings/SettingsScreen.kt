@@ -4,39 +4,56 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,26 +61,128 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.financialcontrolapp.ui.components.CommandCard
+import com.example.financialcontrolapp.data.preferences.UserSettings
+import com.example.financialcontrolapp.service.notifications.CommandCenterNotificationListenerService
+import com.example.financialcontrolapp.ui.components.AiShimmerCard
+import com.example.financialcontrolapp.ui.components.AppCard
 import com.example.financialcontrolapp.ui.components.InlineStatusBanner
-import com.example.financialcontrolapp.ui.components.LoadingChipRow
-import com.example.financialcontrolapp.ui.theme.AmberAccent
-import com.example.financialcontrolapp.ui.theme.CoralAccent
-import com.example.financialcontrolapp.ui.theme.CyanAccent
-import com.example.financialcontrolapp.ui.theme.EmeraldAccent
-import com.example.financialcontrolapp.ui.theme.TextSecondary
-import com.example.financialcontrolapp.ui.theme.VioletAccent
+import com.example.financialcontrolapp.ui.components.StatusPill
+import com.example.financialcontrolapp.ui.theme.AppTheme
+import com.example.financialcontrolapp.ui.theme.ThemeMode
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var notifAccessEnabled by remember {
+        mutableStateOf(CommandCenterNotificationListenerService.isNotificationAccessEnabled(context))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notifAccessEnabled = CommandCenterNotificationListenerService.isNotificationAccessEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val exportJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> if (uri != null) viewModel.exportJsonBackup(uri) }
+
+    val importJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) viewModel.importJsonBackup(uri) }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri -> if (uri != null) viewModel.exportCsvTransactions(uri) }
+
+    val importCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) viewModel.importCsvTransactions(uri) }
+
+    SettingsContent(
+        state = state,
+        notificationAccessEnabled = notifAccessEnabled,
+        onThemeModeChange = viewModel::setThemeMode,
+        onBiometricLockChange = viewModel::setBiometricLock,
+        onSaveAiConfig = viewModel::saveAiConfig,
+        onBackgroundHealthSyncChange = { viewModel.setBackgroundHealthSync(context, it) },
+        onOpenHealthConnectSettings = {
+            runCatching {
+                context.startActivity(
+                    Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }
+        },
+        onOpenNotificationAccessSettings = {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }
+        },
+        onPaymentCaptureChange = viewModel::setPaymentCapture,
+        onSaveWatchedPackages = viewModel::updateWatchedPaymentPackages,
+        onSaveTargets = viewModel::saveCurrencyAndTargets,
+        onExportJson = { exportJsonLauncher.launch("pulse_command_backup.json") },
+        onImportJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+        onExportCsv = { exportCsvLauncher.launch("pulse_transactions.csv") },
+        onImportCsv = {
+            importCsvLauncher.launch(
+                arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"),
+            )
+        },
+        onClearMessages = viewModel::clearMessages,
+    )
+}
+
+@Composable
+fun SettingsContent(
+    state: SettingsUiState,
+    notificationAccessEnabled: Boolean,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onBiometricLockChange: (Boolean) -> Unit,
+    onSaveAiConfig: (String, String) -> Unit,
+    onBackgroundHealthSyncChange: (Boolean) -> Unit,
+    onOpenHealthConnectSettings: () -> Unit,
+    onOpenNotificationAccessSettings: () -> Unit,
+    onPaymentCaptureChange: (Boolean) -> Unit,
+    onSaveWatchedPackages: (String) -> Unit,
+    onSaveTargets: (String, Int, Int, Int, Int, Int, Double, Double) -> Unit,
+    onExportJson: () -> Unit,
+    onImportJson: () -> Unit,
+    onExportCsv: () -> Unit,
+    onImportCsv: () -> Unit,
+    onClearMessages: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    val haptic = LocalHapticFeedback.current
 
     var apiKeyInput by remember { mutableStateOf(state.apiKey) }
     var showApiKey by remember { mutableStateOf(false) }
@@ -95,29 +214,20 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         paymentPackagesInput = state.settings.watchedPaymentPackages.sorted().joinToString("\n")
     }
 
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri -> if (uri != null) viewModel.exportJsonBackup(uri) }
-
-    val importJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) viewModel.importJsonBackup(uri) }
-
-    val exportCsvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri -> if (uri != null) viewModel.exportCsvTransactions(uri) }
-
-    val importCsvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) viewModel.importCsvTransactions(uri) }
-
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (state.isBusy) {
-            item { CommandCard { LoadingChipRow("Processing local backup / restore...") } }
+            item {
+                AiShimmerCard(
+                    label = "Processing local backup / restore…",
+                    accentColor = colors.accent,
+                )
+            }
         }
 
         state.errorMessage?.let { err ->
@@ -126,9 +236,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     icon = Icons.Rounded.Warning,
                     title = "Settings Error",
                     message = err,
-                    accent = CoralAccent,
+                    accent = colors.negative,
                     actionLabel = "OK",
-                    onAction = { viewModel.clearMessages() },
+                    onAction = onClearMessages,
                 )
             }
         }
@@ -136,40 +246,126 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             item {
                 InlineStatusBanner(
                     icon = Icons.Rounded.Check,
-                    title = "Saved",
+                    title = "Updated",
                     message = msg,
-                    accent = EmeraldAccent,
+                    accent = colors.positive,
                     actionLabel = "OK",
-                    onAction = { viewModel.clearMessages() },
+                    onAction = onClearMessages,
                 )
             }
         }
 
-        // 1. Gemini AI Configuration
+        // 1. Appearance (3-way System | Light | Dark segmented selector)
         item {
-            CommandCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = VioletAccent)
-                    Text("Google Gemini AI Engine", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupHeader("APPEARANCE")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.Palette,
+                    title = "Theme Mode",
+                    subtitle = "Smoothly adapts colors and system bars across all screens",
+                    tint = colors.accent,
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        val selected = state.settings.themeMode == mode
+                        val modeIcon = when (mode) {
+                            ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                            ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                            ThemeMode.DARK -> Icons.Rounded.DarkMode
+                        }
+                        SegmentedButton(
+                            selected = selected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onThemeModeChange(mode)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ThemeMode.entries.size,
+                            ),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = colors.accent.copy(
+                                    alpha = if (colors.isDark) 0.22f else 0.14f,
+                                ),
+                                activeContentColor = colors.accent,
+                                activeBorderColor = colors.accent.copy(alpha = 0.55f),
+                                inactiveContainerColor = colors.elevatedSurface,
+                                inactiveContentColor = colors.textSecondary,
+                                inactiveBorderColor = colors.border,
+                            ),
+                            icon = {
+                                Icon(
+                                    imageVector = modeIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                        )
+                    }
                 }
-                Text(
-                    text = "Your API key is stored locally inside EncryptedSharedPreferences and used for statement parsing, food vision, and lifestyle digests.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+            }
+        }
+
+        // 2. Security
+        item {
+            SettingsGroupHeader("SECURITY")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.Fingerprint,
+                    title = "Privacy & Biometrics",
+                    subtitle = "All personal data remains encrypted locally on device",
+                    tint = colors.positive,
+                )
+                ToggleRow(
+                    title = "Biometric Lock on Launch",
+                    subtitle = "Require fingerprint, face, or device PIN via BiometricPrompt.",
+                    checked = state.settings.biometricLockEnabled,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onBiometricLockChange(it)
+                    },
+                )
+            }
+        }
+
+        // 3. AI Configuration
+        item {
+            SettingsGroupHeader("AI CONFIGURATION")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Google Gemini Engine",
+                    subtitle = "API key stored in EncryptedSharedPreferences",
+                    tint = colors.secondaryAccent,
                 )
                 OutlinedTextField(
                     value = apiKeyInput,
                     onValueChange = { apiKeyInput = it },
                     label = { Text("Gemini API Key") },
                     singleLine = true,
-                    visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    shape = RoundedCornerShape(14.dp),
+                    visualTransformation = if (showApiKey) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
                     trailingIcon = {
                         IconButton(onClick = { showApiKey = !showApiKey }) {
                             Icon(
-                                imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                imageVector = if (showApiKey) {
+                                    Icons.Rounded.VisibilityOff
+                                } else {
+                                    Icons.Rounded.Visibility
+                                },
                                 contentDescription = "Toggle Key Visibility",
                             )
                         }
@@ -181,6 +377,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     onValueChange = { modelInput = it },
                     label = { Text("Model Name") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(
@@ -189,10 +386,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash").forEach { preset ->
+                    UserSettings.PRESET_GEMINI_MODELS.forEach { preset ->
                         FilterChip(
                             selected = modelInput == preset,
                             onClick = { modelInput = preset },
+                            shape = RoundedCornerShape(50),
                             label = {
                                 Text(
                                     text = preset,
@@ -201,147 +399,137 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                                     softWrap = false,
                                 )
                             },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colors.secondaryAccent.copy(alpha = 0.18f),
+                                selectedLabelColor = colors.secondaryAccent,
+                            ),
                         )
                     }
                 }
                 Button(
-                    onClick = { viewModel.saveAiConfig(apiKeyInput, modelInput) },
+                    onClick = { onSaveAiConfig(apiKeyInput, modelInput) },
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Save AI Configuration")
+                    Text("Save AI Configuration", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
 
-        // 2. Security & Privacy
+        // 4. Integrations (Health Connect, Notification Access, Bank Auto-Capture)
         item {
-            CommandCard {
+            SettingsGroupHeader("INTEGRATIONS")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.HealthAndSafety,
+                    title = "Health Connect & Sensors",
+                    subtitle = "Sync steps, sleep, heart rate, and calories from Samsung Health",
+                    tint = colors.health,
+                )
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = EmeraldAccent)
-                    Text("Privacy & App Security", style = MaterialTheme.typography.titleMedium)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.elevatedSurface)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Biometric Lock on Launch", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "Require fingerprint, face, or device PIN via BiometricPrompt when opening the app.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                        )
-                    }
-                    Switch(
-                        checked = state.settings.biometricLockEnabled,
-                        onCheckedChange = { viewModel.setBiometricLock(it) },
+                    Text(
+                        text = "Health Connect Permissions",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
                     )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Periodic Health Connect Sync", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "Auto-sync Samsung Health data via WorkManager every 4 hours.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                        )
+                    TextButton(onClick = onOpenHealthConnectSettings) {
+                        Text("Manage", color = colors.health)
                     }
-                    Switch(
-                        checked = state.settings.backgroundHealthSyncEnabled,
-                        onCheckedChange = { viewModel.setBackgroundHealthSync(context, it) },
-                    )
                 }
-            }
-        }
+                ToggleRow(
+                    title = "Periodic Background Sync",
+                    subtitle = "Refresh Health Connect snapshots every 4 hours via WorkManager.",
+                    checked = state.settings.backgroundHealthSyncEnabled,
+                    onCheckedChange = onBackgroundHealthSyncChange,
+                )
 
-        // 3. Real-Time Payment Notification Capture
-        item {
-            CommandCard {
+                HorizontalDivider(thickness = 1.dp, color = colors.border.copy(alpha = 0.7f))
+
+                SectionCardTitle(
+                    icon = Icons.Rounded.NotificationsActive,
+                    title = "Notification Listener & Bank Capture",
+                    subtitle = "Powers Comms Hub & real-time bank/e-wallet transaction detection",
+                    tint = colors.food,
+                )
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = AmberAccent)
-                    Text("Real-Time Payment Capture", style = MaterialTheme.typography.titleMedium)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.elevatedSurface)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Parse Bank & E-Wallet Alerts", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            "Captures incoming payment alerts into Pending Transactions for one-tap approval.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            text = "Notification Access",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textPrimary,
+                        )
+                        StatusPill(
+                            text = if (notificationAccessEnabled) "Active" else "Off",
+                            accentColor = if (notificationAccessEnabled) colors.positive else colors.negative,
                         )
                     }
-                    Switch(
-                        checked = state.settings.paymentCaptureEnabled,
-                        onCheckedChange = { viewModel.setPaymentCapture(it) },
-                    )
+                    TextButton(onClick = onOpenNotificationAccessSettings) {
+                        Text("Configure", color = colors.accent)
+                    }
                 }
+                ToggleRow(
+                    title = "Bank & E-Wallet Auto-Capture",
+                    subtitle = "Queue incoming banking notifications as pending transactions.",
+                    checked = state.settings.paymentCaptureEnabled,
+                    onCheckedChange = onPaymentCaptureChange,
+                )
                 OutlinedTextField(
                     value = paymentPackagesInput,
                     onValueChange = { paymentPackagesInput = it },
-                    label = { Text("Watched Banking / E-Wallet Packages (one per line)") },
+                    label = { Text("Watched Payment Packages (one per line)") },
                     minLines = 3,
-                    maxLines = 6,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(
+                OutlinedButton(
+                    onClick = { onSaveWatchedPackages(paymentPackagesInput) },
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(
-                        onClick = { viewModel.updateWatchedPaymentPackages(paymentPackagesInput) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Save Packages")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    },
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Listener Access")
-                    }
+                    Text("Save Watched Packages")
                 }
             }
         }
 
-        // 4. Currency & Daily Personal Targets
+        // 5. Personal Targets
         item {
-            CommandCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = CyanAccent)
-                    Text("Currency & Personal Targets", style = MaterialTheme.typography.titleMedium)
-                }
+            SettingsGroupHeader("PERSONAL TARGETS")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.Tune,
+                    title = "Currency & Daily Goals",
+                    subtitle = "Calibrates Financial Power, Calorie Balance & Step gauges",
+                    tint = colors.accent,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = currencyInput,
                         onValueChange = { currencyInput = it.uppercase().take(4) },
                         label = { Text("Currency") },
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(0.9f),
                     )
                     OutlinedTextField(
@@ -350,6 +538,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         label = { Text("Liquid Cash Reserve") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1.4f),
                     )
                 }
@@ -360,22 +549,25 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         label = { Text("Daily kcal") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = stepsInput,
                         onValueChange = { stepsInput = it },
-                        label = { Text("Daily Steps") },
+                        label = { Text("Steps") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = sleepInput,
                         onValueChange = { sleepInput = it },
-                        label = { Text("Sleep (hrs)") },
+                        label = { Text("Sleep h") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -383,77 +575,79 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     OutlinedTextField(
                         value = proteinInput,
                         onValueChange = { proteinInput = it },
-                        label = { Text("Protein (g)") },
+                        label = { Text("Protein g") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = carbsInput,
                         onValueChange = { carbsInput = it },
-                        label = { Text("Carbs (g)") },
+                        label = { Text("Carbs g") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = fatInput,
                         onValueChange = { fatInput = it },
-                        label = { Text("Fat (g)") },
+                        label = { Text("Fat g") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Button(
                     onClick = {
-                        viewModel.saveCurrencyAndTargets(
-                            currency = currencyInput,
-                            dailyCalories = caloriesInput.toIntOrNull() ?: 2100,
-                            dailyProtein = proteinInput.toIntOrNull() ?: 130,
-                            dailyCarbs = carbsInput.toIntOrNull() ?: 230,
-                            dailyFat = fatInput.toIntOrNull() ?: 70,
-                            dailySteps = stepsInput.toIntOrNull() ?: 8000,
-                            dailySleepHours = sleepInput.toDoubleOrNull() ?: 7.5,
-                            liquidReserve = liquidInput.toDoubleOrNull() ?: 10000.0,
+                        onSaveTargets(
+                            currencyInput,
+                            caloriesInput.toIntOrNull() ?: 2100,
+                            proteinInput.toIntOrNull() ?: 130,
+                            carbsInput.toIntOrNull() ?: 230,
+                            fatInput.toIntOrNull() ?: 70,
+                            stepsInput.toIntOrNull() ?: 8000,
+                            sleepInput.toDoubleOrNull() ?: 7.5,
+                            liquidInput.toDoubleOrNull() ?: 10000.0,
                         )
                     },
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Save Targets")
+                    Text("Save Targets", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
 
-        // 5. Local JSON / CSV Backup & Restore
+        // 6. Data (Export / Import JSON backup & CSV)
         item {
-            CommandCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Rounded.Backup, contentDescription = null, tint = EmeraldAccent)
-                    Text("Local Data Backup & Restore", style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    text = "Export or restore your complete local Room database (transactions, meals, health snapshots, comms rules, settings) as JSON, or export/import transactions as CSV.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+            SettingsGroupHeader("DATA & BACKUP")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                SectionCardTitle(
+                    icon = Icons.Rounded.Backup,
+                    title = "Local Backup & Portability",
+                    subtitle = "Export or restore full Room JSON backups and transaction CSVs",
+                    tint = colors.positive,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
-                        onClick = { exportJsonLauncher.launch("pulse_command_backup.json") },
+                        onClick = onExportJson,
                         enabled = !state.isBusy,
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Export JSON")
                     }
                     OutlinedButton(
-                        onClick = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onClick = onImportJson,
                         enabled = !state.isBusy,
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Restore JSON")
@@ -464,19 +658,17 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
-                        onClick = { exportCsvLauncher.launch("pulse_transactions.csv") },
+                        onClick = onExportCsv,
                         enabled = !state.isBusy,
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Export CSV")
                     }
                     OutlinedButton(
-                        onClick = {
-                            importCsvLauncher.launch(
-                                arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"),
-                            )
-                        },
+                        onClick = onImportCsv,
                         enabled = !state.isBusy,
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Import CSV")
@@ -484,5 +676,90 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsGroupHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall,
+        color = AppTheme.colors.textMuted,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+}
+
+@Composable
+private fun SectionCardTitle(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    tint: Color,
+) {
+    val colors = AppTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = if (colors.isDark) 0.16f else 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SettingsScreenPreview() {
+    AppTheme {
+        SettingsContent(
+            state = SettingsUiState(apiKey = "AIzaSyExampleKey123456"),
+            notificationAccessEnabled = true,
+            onThemeModeChange = {},
+            onBiometricLockChange = {},
+            onSaveAiConfig = { _, _ -> },
+            onBackgroundHealthSyncChange = {},
+            onOpenHealthConnectSettings = {},
+            onOpenNotificationAccessSettings = {},
+            onPaymentCaptureChange = {},
+            onSaveWatchedPackages = {},
+            onSaveTargets = { _, _, _, _, _, _, _, _ -> },
+            onExportJson = {},
+            onImportJson = {},
+            onExportCsv = {},
+            onImportCsv = {},
+            onClearMessages = {},
+        )
     }
 }

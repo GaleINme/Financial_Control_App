@@ -41,8 +41,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.financialcontrolapp.ui.theme.CoralAccent
-import com.example.financialcontrolapp.ui.theme.EmeraldAccent
+import com.example.financialcontrolapp.ui.theme.AppTheme
 import java.io.File
 
 @Composable
@@ -133,7 +132,7 @@ fun MealCameraCaptureDialog(
             cameraError?.let { err ->
                 Text(
                     text = err,
-                    color = CoralAccent,
+                    color = AppTheme.colors.negative,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -166,8 +165,8 @@ fun MealCameraCaptureDialog(
                     )
                 },
                 shape = CircleShape,
-                containerColor = EmeraldAccent,
-                contentColor = Color.Black,
+                containerColor = AppTheme.colors.food,
+                contentColor = Color(0xFF1F1200),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 44.dp)
