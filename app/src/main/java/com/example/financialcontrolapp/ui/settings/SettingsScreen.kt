@@ -170,9 +170,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         onPaymentCaptureChange = viewModel::setPaymentCapture,
         onSaveWatchedPackages = viewModel::updateWatchedPaymentPackages,
         onSaveTargets = viewModel::saveCurrencyAndTargets,
-        onExportJson = { exportJsonLauncher.launch("pulse_command_backup.json") },
+        onExportJson = { exportJsonLauncher.launch("lifeos_backup.json") },
         onImportJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
-        onExportCsv = { exportCsvLauncher.launch("pulse_transactions.csv") },
+        onExportCsv = { exportCsvLauncher.launch("lifeos_transactions.csv") },
         onImportCsv = {
             importCsvLauncher.launch(
                 arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"),

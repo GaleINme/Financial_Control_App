@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Pulse Command</string>
+    <string name="app_name">LifeOS</string>
     <string name="health_rationale_title">Health Data Privacy</string>
-    <string name="notification_listener_label">Pulse Command Hub Listener</string>
+    <string name="notification_listener_label">LifeOS Notification Listener</string>
 </resources>

@@ -147,7 +147,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
                                     )
                                 }
                                 Text(
-                                    text = "All synced Health Connect records are stored exclusively in your device's local Room database. Pulse Command has no backend server and never sells or shares health data. Summaries are sent to Google Gemini only when you manually tap 'Analyze Last 14 Days' or 'Generate Today's Brief' using your own API key.",
+                                    text = "All synced Health Connect records are stored exclusively in your device's local Room database. LifeOS has no backend server and never sells or shares health data. Summaries are sent to Google Gemini only when you manually tap 'Analyze Last 14 Days' or 'Generate Today's Brief' using your own API key.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary,
                                 )

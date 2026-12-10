@@ -101,7 +101,7 @@ fun CommandCenterApp(
         BottomNavDestination.HEALTH.route -> "Health"
         BottomNavDestination.COMMS.route -> "Communications"
         SETTINGS_ROUTE -> "Settings"
-        else -> "Pulse Command"
+        else -> "LifeOS"
     }
 
     val currentSubtitle = when (currentRoute) {

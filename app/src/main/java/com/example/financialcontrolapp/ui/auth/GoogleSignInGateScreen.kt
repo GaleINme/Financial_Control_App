@@ -87,7 +87,7 @@ fun GoogleSignInGateScreen(
                 }
 
                 Text(
-                    text = "Welcome to Pulse Command",
+                    text = "Welcome to LifeOS",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
@@ -112,7 +112,7 @@ fun GoogleSignInGateScreen(
                 SignInFeatureRow(
                     icon = Icons.Rounded.Lock,
                     title = "Private App-Only Drive Folder",
-                    subtitle = "Stored in Google Drive's hidden AppData space—only Pulse Command can access it.",
+                    subtitle = "Stored in Google Drive's hidden AppData space—only LifeOS can access it.",
                     tint = colors.positive,
                 )
                 SignInFeatureRow(

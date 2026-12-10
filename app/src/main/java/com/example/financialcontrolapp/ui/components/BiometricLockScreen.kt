@@ -67,7 +67,7 @@ fun BiometricLockScreen(
                     )
                 }
                 Text(
-                    text = "Pulse Command Locked",
+                    text = "LifeOS Locked",
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,

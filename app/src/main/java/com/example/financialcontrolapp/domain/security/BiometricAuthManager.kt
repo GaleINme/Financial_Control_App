@@ -20,7 +20,7 @@ class BiometricAuthManager {
 
     fun authenticate(
         activity: FragmentActivity,
-        title: String = "Unlock Pulse Command",
+        title: String = "Unlock LifeOS",
         subtitle: String = "Verify your identity to access local financial and health data",
         onSuccess: () -> Unit,
         onError: (String) -> Unit,

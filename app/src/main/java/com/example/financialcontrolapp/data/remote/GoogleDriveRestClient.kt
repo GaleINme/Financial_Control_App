@@ -83,6 +83,18 @@ class GoogleDriveRestClient(
         accessToken: String,
         fileName: String = BACKUP_FILE_NAME,
     ): DriveFileMetadata? = withContext(Dispatchers.IO) {
+        val primary = findExactFile(accessToken, fileName)
+        if (primary != null || fileName != BACKUP_FILE_NAME) {
+            primary
+        } else {
+            findExactFile(accessToken, LEGACY_BACKUP_FILE_NAME)
+        }
+    }
+
+    private fun findExactFile(
+        accessToken: String,
+        fileName: String,
+    ): DriveFileMetadata? {
         val url = DRIVE_FILES_URL.toHttpUrl().newBuilder()
             .addQueryParameter("spaces", "appDataFolder")
             .addQueryParameter("fields", "files(id,name,modifiedTime,size)")
@@ -98,7 +110,7 @@ class GoogleDriveRestClient(
             .build()
 
         val body = executeForBody(request, "Drive list backup")
-        json.decodeFromString<DriveFileListResponse>(body).files.firstOrNull()
+        return json.decodeFromString<DriveFileListResponse>(body).files.firstOrNull()
     }
 
     suspend fun uploadBackupJson(
@@ -161,7 +173,7 @@ class GoogleDriveRestClient(
         fileName: String,
         jsonPayload: String,
     ): DriveFileMetadata {
-        val boundary = "pulse_command_drive_boundary_${System.currentTimeMillis()}"
+        val boundary = "lifeos_drive_boundary_${System.currentTimeMillis()}"
         val metadataJson = json.encodeToString(
             DriveCreateMetadata.serializer(),
             DriveCreateMetadata(
@@ -240,7 +252,8 @@ class GoogleDriveRestClient(
     }
 
     companion object {
-        const val BACKUP_FILE_NAME = "pulse_command_backup.json"
+        const val BACKUP_FILE_NAME = "lifeos_backup.json"
+        private const val LEGACY_BACKUP_FILE_NAME = "pulse_command_backup.json"
         private const val USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
         private const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"

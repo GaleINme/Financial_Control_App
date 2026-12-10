@@ -221,7 +221,7 @@ class GoogleDriveSyncManager(
         runCatching {
             val remoteFile = executeWithTokenRetry(initialToken = null) { token ->
                 driveClient.findBackupFile(token)
-            } ?: error("No Pulse Command backup found in your Google Drive yet.")
+            } ?: error("No LifeOS backup found in your Google Drive yet.")
 
             val jsonContent = executeWithTokenRetry(initialToken = null) { token ->
                 driveClient.downloadBackupJson(token, remoteFile.id)
