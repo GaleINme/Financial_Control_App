@@ -20,15 +20,14 @@ import com.example.financialcontrolapp.data.remote.GeminiGenerateResponse
 import com.example.financialcontrolapp.data.remote.GeminiGenerationConfig
 import com.example.financialcontrolapp.data.remote.GeminiInlineData
 import com.example.financialcontrolapp.data.remote.GeminiPart
+import com.example.financialcontrolapp.data.remote.SecureHttpClientFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
 class GeminiRepository(
@@ -48,11 +47,11 @@ class GeminiRepository(
     private var cachedGateway: Pair<Int, GeminiEndpointGateway>? = null
 
     private val apiService: GeminiApiService by lazy {
-        val client = OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(90, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
-            .build()
+        val client = SecureHttpClientFactory.create(
+            connectTimeoutSeconds = 30L,
+            readTimeoutSeconds = 90L,
+            writeTimeoutSeconds = 60L,
+        )
 
         Retrofit.Builder()
             .baseUrl(GeminiApiService.BASE_URL)

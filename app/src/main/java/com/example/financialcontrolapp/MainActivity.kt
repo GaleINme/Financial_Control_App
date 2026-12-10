@@ -2,6 +2,7 @@ package com.example.financialcontrolapp
 
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -76,6 +77,16 @@ class MainActivity : FragmentActivity() {
                 val cloudSyncState by container.googleDriveSyncManager.syncState
                     .collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
+
+                // Enforce FLAG_SECURE when Biometric Lock is enabled (blocks Recents snapshots
+                // and unauthorized screen capture of financial/health data — OWASP MASVS-PLATFORM).
+                SideEffect {
+                    if (settings?.biometricLockEnabled == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                }
 
                 var isSigningIn by remember { mutableStateOf(false) }
                 var signInError by remember { mutableStateOf<String?>(null) }

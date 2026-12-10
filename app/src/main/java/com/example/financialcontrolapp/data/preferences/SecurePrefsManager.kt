@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class SecurePrefsManager(context: Context) {
 
+    private var hardwareEncrypted = false
     private val prefs: SharedPreferences = createEncryptedPrefs(context.applicationContext)
+
+    val isHardwareEncrypted: Boolean
+        get() = hardwareEncrypted
 
     private val _apiKeyFlow = MutableStateFlow(prefs.getString(KEY_GEMINI_API_KEY, "").orEmpty())
     val apiKeyFlow: StateFlow<String> = _apiKeyFlow.asStateFlow()
@@ -24,6 +28,11 @@ class SecurePrefsManager(context: Context) {
         val cleaned = apiKey.trim()
         prefs.edit().putString(KEY_GEMINI_API_KEY, cleaned).apply()
         _apiKeyFlow.value = cleaned
+    }
+
+    fun clearAllSecrets() {
+        prefs.edit().clear().apply()
+        _apiKeyFlow.value = ""
     }
 
     private fun createEncryptedPrefs(context: Context): SharedPreferences {
@@ -37,9 +46,12 @@ class SecurePrefsManager(context: Context) {
                 masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-            )
+            ).also {
+                hardwareEncrypted = true
+            }
         } catch (_: Exception) {
-            // Fallback in rare emulator/keystore reset scenarios
+            hardwareEncrypted = false
+            // Fallback only if Android Keystore is unavailable
             context.getSharedPreferences(FALLBACK_PREFS_NAME, Context.MODE_PRIVATE)
         }
     }

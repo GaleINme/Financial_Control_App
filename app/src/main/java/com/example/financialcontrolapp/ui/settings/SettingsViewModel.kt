@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val apiKey: String = "",
+    val isHardwareEncrypted: Boolean = true,
     val settings: UserSettings = UserSettings(),
     val cloudSyncState: CloudSyncState = CloudSyncState(),
     val isBusy: Boolean = false,
@@ -58,6 +59,7 @@ class SettingsViewModel(
     ) { (key, settings, syncState), busy, status, err ->
         SettingsUiState(
             apiKey = key,
+            isHardwareEncrypted = securePrefsManager.isHardwareEncrypted,
             settings = settings,
             cloudSyncState = syncState,
             isBusy = busy,
@@ -121,6 +123,15 @@ class SettingsViewModel(
             googleDriveSyncManager.signOut()
                 .onFailure { err ->
                     errorMessage.value = err.message ?: "Unable to sign out."
+                }
+        }
+    }
+
+    fun deleteAccountAndAllData() {
+        runIoTask {
+            googleDriveSyncManager.deleteAccountAndAllData()
+                .onFailure { err ->
+                    errorMessage.value = err.message ?: "Unable to complete account & data deletion."
                 }
         }
     }

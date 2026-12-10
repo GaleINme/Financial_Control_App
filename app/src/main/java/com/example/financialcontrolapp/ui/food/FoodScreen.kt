@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -104,6 +105,7 @@ fun FoodScreen(viewModel: FoodViewModel) {
     val context = LocalContext.current
     var showLogMethodSheet by remember { mutableStateOf(false) }
     var showCameraDialog by remember { mutableStateOf(false) }
+    var showCameraRationaleDialog by remember { mutableStateOf(false) }
     var showCameraDeniedBanner by remember { mutableStateOf(false) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -130,10 +132,15 @@ fun FoodScreen(viewModel: FoodViewModel) {
             context,
             Manifest.permission.CAMERA,
         ) == PackageManager.PERMISSION_GRANTED
-        if (hasCam) {
-            showCameraDialog = true
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        val activity = context as? android.app.Activity
+        when {
+            hasCam -> showCameraDialog = true
+            activity != null &&
+                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.CAMERA,
+                ) -> showCameraRationaleDialog = true
+            else -> cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -154,6 +161,31 @@ fun FoodScreen(viewModel: FoodViewModel) {
         onDeleteMeal = viewModel::deleteMeal,
         onClearMessages = viewModel::clearMessages,
     )
+
+    if (showCameraRationaleDialog) {
+        AlertDialog(
+            onDismissRequest = { showCameraRationaleDialog = false },
+            title = { Text("Camera Permission Required") },
+            text = {
+                Text("LifeOS uses your camera only when you capture a meal photo for calorie and macro tracking. Photos are stored locally and sent to Gemini only when you submit them.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCameraRationaleDialog = false
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    },
+                ) {
+                    Text("Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCameraRationaleDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
 
     if (showLogMethodSheet) {
         LogMealMethodSheet(

@@ -39,6 +39,7 @@ class AppContainer(context: Context) {
             context = appContext,
             preferencesRepository = userPreferencesRepository,
             backupRestoreManager = backupRestoreManager,
+            securePrefsManager = securePrefsManager,
         )
     }
 

@@ -29,7 +29,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.example.financialcontrolapp.ui.components.AppCard
+import com.example.financialcontrolapp.ui.components.LegalDocumentDialog
+import com.example.financialcontrolapp.ui.components.LegalDocumentType
 import com.example.financialcontrolapp.ui.theme.AppTheme
 
 @Composable
@@ -50,6 +57,7 @@ fun GoogleSignInGateScreen(
     onSignInClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    var activeLegalDoc by remember { mutableStateOf<LegalDocumentType?>(null) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -174,7 +182,45 @@ fun GoogleSignInGateScreen(
                     Text("Continue with Google", style = MaterialTheme.typography.labelLarge)
                 }
             }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Requests only Google Drive AppData (hidden backup) and basic profile/email, complying with Google API Limited Use requirements.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                    textAlign = TextAlign.Center,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { activeLegalDoc = LegalDocumentType.PRIVACY_POLICY },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("Privacy Policy", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Text("·", color = colors.textMuted)
+                    TextButton(
+                        onClick = { activeLegalDoc = LegalDocumentType.TERMS_OF_SERVICE },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("Terms of Service", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
         }
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalDocumentDialog(
+            documentType = doc,
+            onDismiss = { activeLegalDoc = null },
+        )
     }
 }
 

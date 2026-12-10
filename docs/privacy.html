@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — LifeOS</title>
+  <style>
+    :root {
+      --bg: #080d16;
+      --surface: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 32px 20px 72px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+    nav a { color: var(--cyan); text-decoration: none; font-size: 0.92rem; margin-left: 16px; }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--text); margin-left: 0; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; }
+    h2 { font-size: 1.25rem; color: var(--emerald); margin: 28px 0 10px; }
+    p, li { color: #cbd5e1; font-size: 0.96rem; margin-bottom: 10px; }
+    ul { padding-left: 22px; margin-bottom: 14px; }
+    .callout {
+      background: var(--surface);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin: 18px 0;
+    }
+    a { color: var(--cyan); }
+    code { background: #1e293b; padding: 2px 6px; border-radius: 6px; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="index.html">LifeOS</a>
+      <div>
+        <a href="index.html">Home</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="data-deletion.html">Data Deletion</a>
+      </div>
+    </nav>
+
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective Date: December 10, 2026 · Application: LifeOS (<code>com.example.financialcontrolapp</code>) · Contact: <a href="mailto:leawbk@gmail.com">leawbk@gmail.com</a></p>
+
+    <div class="callout">
+      <strong>Local-First Architecture:</strong> LifeOS operates without any developer-owned backend server, analytics SDK, advertising network, or third-party data broker. Your financial, nutrition, health, and messaging records stay on your Android device inside a private local SQLite (Room) database and, when authorized by you, back up exclusively to your own private Google Drive <code>appDataFolder</code>.
+    </div>
+
+    <h2>1. Google API Services User Data Policy &amp; Limited Use Disclosure</h2>
+    <p>
+      <strong>LifeOS's use and transfer to any other app of information received from Google APIs will adhere to the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
+      including the Limited Use requirements.</strong>
+    </p>
+    <p>LifeOS requests only the minimum OAuth 2.0 scopes required for its core user-facing features:</p>
+    <ul>
+      <li><code>https://www.googleapis.com/auth/drive.appdata</code> — Used solely to store, update, restore, and delete your encrypted-in-transit LifeOS backup file (<code>lifeos_backup.json</code>) inside Google Drive's hidden, app-private AppData folder. LifeOS cannot read, list, modify, or access any other files in your Google Drive.</li>
+      <li><code>https://www.googleapis.com/auth/userinfo.email</code> and <code>https://www.googleapis.com/auth/userinfo.profile</code> — Used solely to display your signed-in account name, email address, and profile avatar inside LifeOS Settings.</li>
+    </ul>
+    <p>
+      LifeOS <strong>never</strong> sells Google user data, <strong>never</strong> uses Google user data for targeted advertising, credit underwriting, or profiling, and <strong>never</strong> uses Google Workspace or Google Drive data to develop, improve, or train generalized artificial intelligence (AI) or machine learning (ML) models.
+    </p>
+
+    <h2>2. Google Health Connect Data Disclosure</h2>
+    <p>
+      The use of information received from Health Connect will adhere to the
+      <a href="https://support.google.com/googleplay/android-developer/answer/9888170" target="_blank" rel="noopener">Health Connect Permissions Policy</a>,
+      including the Limited Use requirements.
+    </p>
+    <p>With your explicit runtime permission, LifeOS reads the following Health Connect record types strictly to display personal wellness dashboards, calculate your daily Net Calorie Balance, and generate optional user-requested wellness summaries:</p>
+    <ul>
+      <li>Steps (<code>StepsRecord</code>), Sleep Sessions (<code>SleepSessionRecord</code>), Heart Rate (<code>HeartRateRecord</code>), Active &amp; Total Calories Burned, Exercise Sessions, and Weight.</li>
+      <li>Background Read (<code>READ_HEALTH_DATA_IN_BACKGROUND</code>): Optional periodic local sync via Android WorkManager so your daily dashboard remains up to date without manual refreshes. You may disable background sync at any time in Settings.</li>
+    </ul>
+    <p>Health Connect records are cached strictly in your device's local database (and your private Drive AppData backup if enabled) and are never shared with advertisers, insurers, employers, or third-party brokers.</p>
+
+    <h2>3. Notification Access (Unified Comms &amp; Optional Payment Alerts)</h2>
+    <p>
+      If you explicitly enable Android Notification Access after reviewing the in-app Prominent Disclosure:
+    </p>
+    <ul>
+      <li><strong>Unified Communications Hub:</strong> Reads notification previews strictly from WhatsApp, WhatsApp Business, Facebook Messenger, and Instagram to display a local unified inbox and trigger native Android <code>RemoteInput</code> replies.</li>
+      <li><strong>Optional Payment Capture (Disabled by Default):</strong> When manually enabled in Settings, parses transaction alerts only from user-approved banking/e-wallet package names into local Pending Transactions for manual review.</li>
+    </ul>
+    <p>Notification text is processed 100% on-device and is never transmitted to any developer server or third-party analytics service.</p>
+
+    <h2>4. Camera, Photos &amp; User-Initiated AI Analysis (Google Gemini)</h2>
+    <ul>
+      <li><strong>Camera &amp; Photo Picker:</strong> Camera permission is requested only when you tap "Take Photo" to log a meal. Gallery selection uses Android's privacy-preserving Photo Picker (<code>PickVisualMedia</code>) without broad storage permissions.</li>
+      <li><strong>Google Gemini AI Processing:</strong> LifeOS calls the Google Gemini / Vertex AI API <em>only</em> when you explicitly tap an AI action (Parse Statement, Analyze Meal, Analyze Health Trends, or Generate Daily Brief) using your own user-supplied API key stored locally in hardware-backed <code>EncryptedSharedPreferences</code>. No background AI uploads occur.</li>
+    </ul>
+
+    <h2>5. Information Security &amp; ISO / Internet Protocol Controls</h2>
+    <p>LifeOS implements defense-in-depth technical safeguards aligned with <strong>ISO/IEC 27001</strong>, <strong>ISO/IEC 27701</strong>, and <strong>OWASP MASVS</strong>:</p>
+    <ul>
+      <li><strong>Transport Security (RFC 8446 / RFC 9110):</strong> Cleartext HTTP traffic is strictly disabled via Android <code>network_security_config.xml</code> (system CAs only) and OkHttp <code>RESTRICTED_TLS</code> / <code>MODERN_TLS</code> (TLS 1.2+ / TLS 1.3 AEAD ciphers, no SSL downgrades).</li>
+      <li><strong>Encryption at Rest:</strong> API keys are stored using Android Keystore AES-256-GCM / AES-256-SIV via <code>EncryptedSharedPreferences</code>.</li>
+      <li><strong>Backup &amp; Screen Protection:</strong> Android Auto Backup and Device-to-Device extraction are explicitly excluded via <code>backup_rules.xml</code> and <code>data_extraction_rules.xml</code>. When Biometric Lock is enabled, <code>FLAG_SECURE</code> prevents unauthorized screenshots and Recents thumbnail leaks.</li>
+      <li><strong>OAuth 2.0 Token Revocation (RFC 7009):</strong> Account deletion programmatically revokes your Google OAuth token at <code>https://oauth2.googleapis.com/revoke</code> and deletes your hidden Drive AppData backup.</li>
+    </ul>
+
+    <h2>6. Data Retention, Deletion &amp; Your Privacy Rights (GDPR / CCPA / Malaysia PDPA)</h2>
+    <p>You retain full ownership and control over your data at all times:</p>
+    <ul>
+      <li><strong>Access &amp; Portability (GDPR Art. 15 &amp; 20):</strong> Export all records anytime in Settings via local JSON or CSV export.</li>
+      <li><strong>Rectification (GDPR Art. 16):</strong> Edit or delete any transaction, meal, health record, or preference directly in the app.</li>
+      <li><strong>Right to Erasure &amp; Account Deletion (GDPR Art. 17 / PDPA / Google Play Policy):</strong> Use <strong>Settings → Legal &amp; Privacy → Delete Account &amp; Erase All Data</strong> to immediately wipe all local data, encrypted keys, Drive AppData backups, and revoke Google OAuth access. See full instructions at <a href="data-deletion.html">Data Deletion</a>.</li>
+      <li><strong>Children's Privacy:</strong> LifeOS is intended for adults (18+) and does not knowingly collect data from children under 13 (or 16 in the EEA).</li>
+    </ul>
+
+    <h2>7. Contact</h2>
+    <p>For privacy inquiries, data deletion requests, or compliance questions, contact the developer at <a href="mailto:leawbk@gmail.com">leawbk@gmail.com</a>.</p>
+  </div>
+</body>
+</html>

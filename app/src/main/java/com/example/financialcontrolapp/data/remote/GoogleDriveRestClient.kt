@@ -5,13 +5,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 class GoogleAuthExpiredException(message: String) : IOException(message)
 
@@ -168,6 +168,26 @@ class GoogleDriveRestClient(
         true
     }
 
+    /**
+     * Revokes the OAuth 2.0 token with Google's RFC 7009 revocation endpoint so
+     * granted Drive/Profile permissions are terminated server-side upon account deletion.
+     */
+    suspend fun revokeOAuthToken(accessToken: String): Boolean = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext false
+        val body = FormBody.Builder()
+            .add("token", accessToken)
+            .build()
+        val request = Request.Builder()
+            .url(OAUTH_REVOKE_URL)
+            .post(body)
+            .build()
+        runCatching {
+            client.newCall(request).execute().use { response ->
+                response.isSuccessful
+            }
+        }.getOrDefault(false)
+    }
+
     private fun createNewFile(
         accessToken: String,
         fileName: String,
@@ -257,11 +277,12 @@ class GoogleDriveRestClient(
         private const val USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
         private const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
+        private const val OAUTH_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 
-        private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(25, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .writeTimeout(45, TimeUnit.SECONDS)
-            .build()
+        private fun defaultClient(): OkHttpClient = SecureHttpClientFactory.create(
+            connectTimeoutSeconds = 25L,
+            readTimeoutSeconds = 45L,
+            writeTimeoutSeconds = 45L,
+        )
     }
 }

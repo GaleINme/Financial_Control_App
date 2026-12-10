@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Enforces HTTPS-only transport (RFC 8446 / TLS 1.2+) and trusts only
+  system-installed certificate authorities, blocking cleartext HTTP traffic
+  and untrusted user-installed MITM proxy certificates (ISO/IEC 27001 A.8.24,
+  OWASP MASVS-NETWORK-1).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

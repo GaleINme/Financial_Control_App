@@ -7,11 +7,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import com.example.financialcontrolapp.BuildConfig
 import com.example.financialcontrolapp.data.backup.BackupRestoreManager
 import com.example.financialcontrolapp.data.backup.BackupSummary
+import com.example.financialcontrolapp.data.preferences.SecurePrefsManager
 import com.example.financialcontrolapp.data.preferences.UserPreferencesRepository
 import com.example.financialcontrolapp.data.remote.GoogleAuthExpiredException
 import com.example.financialcontrolapp.data.remote.GoogleDriveRestClient
+import com.example.financialcontrolapp.service.health.HealthSyncWorker
+import com.example.financialcontrolapp.service.notifications.NotificationActionCache
 import com.example.financialcontrolapp.service.sync.DriveSyncWorker
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -57,6 +61,7 @@ class GoogleDriveSyncManager(
     private val context: Context,
     private val preferencesRepository: UserPreferencesRepository,
     private val backupRestoreManager: BackupRestoreManager,
+    private val securePrefsManager: SecurePrefsManager,
     private val driveClient: GoogleDriveRestClient = GoogleDriveRestClient(),
 ) {
     private val authClient = Identity.getAuthorizationClient(context.applicationContext)
@@ -86,10 +91,14 @@ class GoogleDriveSyncManager(
                 }
             }
         } catch (e: ApiException) {
-            Log.w(TAG, "beginGoogleSignIn ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
+            if (BuildConfig.DEBUG) {
+                Log.w(TAG, "beginGoogleSignIn ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
+            }
             GoogleAuthStartResult.Failed(formatAuthError(e))
         } catch (e: Exception) {
-            Log.w(TAG, "beginGoogleSignIn failed", e)
+            if (BuildConfig.DEBUG) {
+                Log.w(TAG, "beginGoogleSignIn failed", e)
+            }
             GoogleAuthStartResult.Failed(e.message ?: "Unable to start Google Sign-In.")
         }
     }
@@ -98,7 +107,9 @@ class GoogleDriveSyncManager(
         data: Intent?,
         resultCode: Int = Activity.RESULT_OK,
     ): Result<String> {
-        Log.d(TAG, "extractAccessTokenFromIntent resultCode=$resultCode hasData=${data != null} extras=${data?.extras?.keySet()}")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "extractAccessTokenFromIntent resultCode=$resultCode hasData=${data != null} extras=${data?.extras?.keySet()}")
+        }
         if (data == null) {
             val message = if (resultCode != Activity.RESULT_OK) {
                 "Google Sign-In was cancelled. Sign in with Google to access the app."
@@ -119,10 +130,14 @@ class GoogleDriveSyncManager(
                 Result.success(token)
             }
         } catch (e: ApiException) {
-            Log.w(TAG, "getAuthorizationResultFromIntent ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
+            if (BuildConfig.DEBUG) {
+                Log.w(TAG, "getAuthorizationResultFromIntent ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
+            }
             Result.failure(IllegalStateException(formatAuthError(e), e))
         } catch (e: Exception) {
-            Log.w(TAG, "getAuthorizationResultFromIntent failed", e)
+            if (BuildConfig.DEBUG) {
+                Log.w(TAG, "getAuthorizationResultFromIntent failed", e)
+            }
             Result.failure(IllegalStateException(e.message ?: "Google authorization failed.", e))
         }
     }
@@ -249,6 +264,7 @@ class GoogleDriveSyncManager(
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             DriveSyncWorker.cancelAllSync(context)
+            NotificationActionCache.clearAll()
             lastAccessToken?.let { token ->
                 runCatching {
                     authClient.clearToken(ClearTokenRequest.builder().setToken(token).build()).awaitResult()
@@ -256,6 +272,37 @@ class GoogleDriveSyncManager(
             }
             lastAccessToken = null
             preferencesRepository.clearGoogleAccount()
+            _syncState.value = CloudSyncState(CloudSyncStatus.IDLE, null)
+        }
+    }
+
+    /**
+     * Full account & data erasure (Google Play Account Deletion Policy, GDPR Art. 17,
+     * ISO/IEC 27701 §7.3.6, RFC 7009 OAuth Token Revocation):
+     * 1. Cancels background Drive & Health sync workers.
+     * 2. Deletes the Google Drive AppData backup file (best-effort if online).
+     * 3. Revokes the Google OAuth 2.0 token server-side via RFC 7009 and clears cached tokens.
+     * 4. Wipes all local Room DB tables, encrypted API keys, DataStore settings, and cached intents.
+     */
+    suspend fun deleteAccountAndAllData(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            DriveSyncWorker.cancelAllSync(context)
+            HealthSyncWorker.cancelPeriodicSync(context)
+            NotificationActionCache.clearAll()
+
+            val tokenForCleanup = lastAccessToken ?: runCatching { acquireSilentAccessToken() }.getOrNull()
+            if (!tokenForCleanup.isNullOrBlank()) {
+                runCatching { driveClient.deleteBackupFile(tokenForCleanup) }
+                runCatching { driveClient.revokeOAuthToken(tokenForCleanup) }
+                runCatching {
+                    authClient.clearToken(ClearTokenRequest.builder().setToken(tokenForCleanup).build()).awaitResult()
+                }
+            }
+            lastAccessToken = null
+
+            backupRestoreManager.clearAllLocalData().getOrThrow()
+            securePrefsManager.clearAllSecrets()
+            preferencesRepository.clearAllPreferences()
             _syncState.value = CloudSyncState(CloudSyncStatus.IDLE, null)
         }
     }

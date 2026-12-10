@@ -239,4 +239,8 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.AUTO_DRIVE_SYNC_ENABLED] = settings.autoDriveSyncEnabled
         }
     }
+
+    suspend fun clearAllPreferences() {
+        context.userSettingsDataStore.edit { it.clear() }
+    }
 }

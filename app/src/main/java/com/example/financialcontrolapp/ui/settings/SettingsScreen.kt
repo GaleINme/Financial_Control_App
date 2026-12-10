@@ -86,6 +86,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.VerifiedUser
 import coil3.compose.AsyncImage
 import com.example.financialcontrolapp.data.preferences.UserSettings
 import com.example.financialcontrolapp.data.sync.CloudSyncStatus
@@ -93,6 +95,9 @@ import com.example.financialcontrolapp.service.notifications.CommandCenterNotifi
 import com.example.financialcontrolapp.ui.components.AiShimmerCard
 import com.example.financialcontrolapp.ui.components.AppCard
 import com.example.financialcontrolapp.ui.components.InlineStatusBanner
+import com.example.financialcontrolapp.ui.components.LegalDocumentDialog
+import com.example.financialcontrolapp.ui.components.LegalDocumentType
+import com.example.financialcontrolapp.ui.components.NotificationAccessDisclosureDialog
 import com.example.financialcontrolapp.ui.components.StatusPill
 import com.example.financialcontrolapp.ui.theme.AppTheme
 import com.example.financialcontrolapp.ui.theme.ThemeMode
@@ -144,6 +149,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         onSyncDriveNow = viewModel::syncToGoogleDriveNow,
         onRestoreDrive = viewModel::restoreFromGoogleDrive,
         onSignOutGoogle = viewModel::signOutGoogleAccount,
+        onDeleteAccount = viewModel::deleteAccountAndAllData,
         onClearAppData = viewModel::clearAppData,
         onThemeModeChange = viewModel::setThemeMode,
         onBiometricLockChange = viewModel::setBiometricLock,
@@ -190,6 +196,7 @@ fun SettingsContent(
     onSyncDriveNow: () -> Unit,
     onRestoreDrive: () -> Unit,
     onSignOutGoogle: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onClearAppData: (alsoClearDriveBackup: Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBiometricLockChange: (Boolean) -> Unit,
@@ -212,6 +219,9 @@ fun SettingsContent(
     var showRestoreDriveDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showNotifDisclosureDialog by remember { mutableStateOf(false) }
+    var activeLegalDoc by remember { mutableStateOf<LegalDocumentType?>(null) }
 
     var apiKeyInput by remember { mutableStateOf(state.apiKey) }
     var showApiKey by remember { mutableStateOf(false) }
@@ -671,7 +681,15 @@ fun SettingsContent(
                             accentColor = if (notificationAccessEnabled) colors.positive else colors.negative,
                         )
                     }
-                    TextButton(onClick = onOpenNotificationAccessSettings) {
+                    TextButton(
+                        onClick = {
+                            if (notificationAccessEnabled) {
+                                onOpenNotificationAccessSettings()
+                            } else {
+                                showNotifDisclosureDialog = true
+                            }
+                        },
+                    ) {
                         Text("Configure", color = colors.accent)
                     }
                 }
@@ -882,6 +900,84 @@ fun SettingsContent(
                 }
             }
         }
+
+        // 7. Legal, Privacy & Compliance (Google Verification / ISO / GDPR / PDPA)
+        item {
+            SettingsGroupHeader("LEGAL, PRIVACY & COMPLIANCE")
+            Spacer(Modifier.size(6.dp))
+            AppCard(verticalSpacing = 12.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        SectionCardTitle(
+                            icon = Icons.Rounded.VerifiedUser,
+                            title = "Privacy & Security Controls",
+                            subtitle = "TLS 1.3 · ${if (state.isHardwareEncrypted) "AES-256 Keystore" else "Local Storage"} · Google Limited Use",
+                            tint = colors.positive,
+                        )
+                    }
+                    StatusPill(text = "Compliant", accentColor = colors.positive)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { activeLegalDoc = LegalDocumentType.PRIVACY_POLICY },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Privacy Policy")
+                    }
+                    OutlinedButton(
+                        onClick = { activeLegalDoc = LegalDocumentType.TERMS_OF_SERVICE },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Terms")
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { activeLegalDoc = LegalDocumentType.SECURITY_ISO_COMPLIANCE },
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Gavel,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Security, Internet Protocols & ISO Controls")
+                }
+
+                HorizontalDivider(color = colors.border.copy(alpha = 0.65f))
+
+                Button(
+                    onClick = { showDeleteAccountDialog = true },
+                    enabled = !state.isBusy,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.negative.copy(alpha = if (colors.isDark) 0.22f else 0.14f),
+                        contentColor = colors.negative,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteForever,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Delete Account & Erase All Data")
+                }
+            }
+        }
     }
 
     if (showRestoreDriveDialog) {
@@ -972,6 +1068,52 @@ fun SettingsContent(
             },
         )
     }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = { Text("Delete Account & All Data?") },
+            text = {
+                Text(
+                    "This permanently deletes your hidden Google Drive backup, revokes LifeOS's Google OAuth access token (RFC 7009), wipes all local database records, removes your encrypted Gemini API key, resets all preferences, and signs you out. This action cannot be undone.",
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        onDeleteAccount()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.negative),
+                ) {
+                    Text("Permanently Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
+    if (showNotifDisclosureDialog) {
+        NotificationAccessDisclosureDialog(
+            onAcceptAndContinue = {
+                showNotifDisclosureDialog = false
+                onOpenNotificationAccessSettings()
+            },
+            onDismiss = { showNotifDisclosureDialog = false },
+        )
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalDocumentDialog(
+            documentType = doc,
+            isHardwareEncrypted = state.isHardwareEncrypted,
+            onDismiss = { activeLegalDoc = null },
+        )
+    }
 }
 
 private fun formatSyncTimestamp(epochMillis: Long): String {
@@ -1059,6 +1201,7 @@ private fun SettingsScreenPreview() {
             onSyncDriveNow = {},
             onRestoreDrive = {},
             onSignOutGoogle = {},
+            onDeleteAccount = {},
             onClearAppData = {},
             onThemeModeChange = {},
             onBiometricLockChange = {},

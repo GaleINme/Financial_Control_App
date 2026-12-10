@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account &amp; Data Deletion — LifeOS</title>
+  <style>
+    :root {
+      --bg: #080d16;
+      --surface: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 32px 20px 72px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+    nav a { color: var(--cyan); text-decoration: none; font-size: 0.92rem; margin-left: 16px; }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--text); margin-left: 0; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; }
+    h2 { font-size: 1.25rem; color: var(--emerald); margin: 28px 0 10px; }
+    p, li { color: #cbd5e1; font-size: 0.96rem; margin-bottom: 10px; }
+    ol, ul { padding-left: 22px; margin-bottom: 14px; }
+    a { color: var(--cyan); }
+    code { background: #1e293b; padding: 2px 6px; border-radius: 6px; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="index.html">LifeOS</a>
+      <div>
+        <a href="index.html">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+      </div>
+    </nav>
+
+    <h1>Account &amp; Data Deletion</h1>
+    <p class="meta">LifeOS stores zero data on any developer server. All data lives exclusively on your Android device and inside your own Google Drive <code>appDataFolder</code>.</p>
+
+    <h2>Option 1: Delete Directly Inside LifeOS (Instant)</h2>
+    <ol>
+      <li>Open <strong>LifeOS</strong> and tap the <strong>Settings</strong> gear icon (top right).</li>
+      <li>Scroll to <strong>Legal, Privacy &amp; Compliance</strong>.</li>
+      <li>Tap <strong>Delete Account &amp; Erase All Data</strong> and confirm.</li>
+    </ol>
+    <p>This immediately performs all of the following:</p>
+    <ul>
+      <li>Deletes your hidden backup file (<code>lifeos_backup.json</code>) from your Google Drive AppData space.</li>
+      <li>Revokes LifeOS's Google OAuth 2.0 access token via RFC 7009 (<code>https://oauth2.googleapis.com/revoke</code>).</li>
+      <li>Permanently erases all local Room database records (transactions, meals, health snapshots, cached notifications, AI insights), encrypted API keys, and DataStore preferences.</li>
+      <li>Cancels all background sync workers and signs you out.</li>
+    </ul>
+
+    <h2>Option 2: Delete Without Reinstalling the App (Web)</h2>
+    <p>If you already uninstalled LifeOS and want to remove your cloud backup and revoke Google permissions:</p>
+    <ol>
+      <li><strong>Revoke Google Account Access:</strong> Open <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Google Account → Third-party apps &amp; services</a>, select <strong>LifeOS</strong>, and choose <strong>Delete all connections you have with LifeOS</strong>.</li>
+      <li><strong>Delete Hidden Google Drive AppData:</strong> Open <a href="https://drive.google.com/drive/settings" target="_blank" rel="noopener">Google Drive → Settings → Manage Apps</a>, find <strong>LifeOS</strong>, click <strong>Options → Delete hidden app data</strong>.</li>
+    </ol>
+
+    <h2>Retention Policy</h2>
+    <p>Because LifeOS operates with zero developer backend servers, there is no residual server-side copy retained after you delete local and Google Drive AppData storage. For assistance, email <a href="mailto:leawbk@gmail.com">leawbk@gmail.com</a>.</p>
+  </div>
+</body>
+</html>

@@ -13,9 +13,9 @@
 Open the latest release directly on your Android phone:
 
 - **Latest Release:** https://github.com/GaleINme/Financial_Control_App/releases/latest
-- **Direct v1.2.0 APK:** https://github.com/GaleINme/Financial_Control_App/releases/download/v1.2.0/LifeOS-v1.2.0.apk
+- **Direct v1.3.0 APK:** https://github.com/GaleINme/Financial_Control_App/releases/download/v1.3.0/LifeOS-v1.3.0.apk
 
-> Download `LifeOS-v1.2.0.apk` on your phone, tap it from Downloads, allow *"Install unknown apps"* for your browser if prompted, and tap **Install**.
+> Download `LifeOS-v1.3.0.apk` on your phone, tap it from Downloads, allow *"Install unknown apps"* for your browser if prompted, and tap **Install**.
 
 ---
 
@@ -51,11 +51,13 @@ Open the latest release directly on your Android phone:
 
 ---
 
-## Privacy, Security & Sync
-- **Google Sign-In & Private Drive AppData Sync:** Sign in with Google to automatically back up and restore transactions, meals, health snapshots, notifications, and preferences inside Google Drive's hidden `appDataFolder` space (accessible only by LifeOS).
-- **Encrypted API Key Storage:** Supports both Google AI Studio keys (`AIza…`) and Vertex AI Express keys (`AQ.…`), stored strictly on-device in hardware-backed `EncryptedSharedPreferences`.
-- **Biometric Lock:** Optional AndroidX `BiometricPrompt` lock on app launch.
-- **Full Data Control:** Local JSON backup/restore, CSV transaction export/import, and one-tap **Clear App Data (Start Fresh)** in Settings.
+## Privacy, Security & Compliance
+- **Transport Security (RFC 8446 / RFC 9110):** Enforces strict HTTPS-only transport (`usesCleartextTraffic="false"`, `@xml/network_security_config`, system CAs only, TLS 1.3/1.2 via `ConnectionSpec.RESTRICTED_TLS` / `MODERN_TLS`, no HTTP downgrade redirects).
+- **Google Sign-In & Private Drive AppData Sync:** Uses only minimal scopes (`email`, `profile`, `drive.appdata`) inside Google Drive's hidden `appDataFolder` space, compliant with the [Google API Services User Data Policy (Limited Use)](https://developers.google.com/terms/api-services-user-data-policy). Supports **RFC 7009 OAuth 2.0 Token Revocation** on account deletion.
+- **Hardware-Backed Encryption & Backup Hardening (ISO/IEC 27001 / OWASP MASVS):** API keys (`AIza…` / `AQ.…`) are stored strictly on-device in AES-256-GCM / Android Keystore `EncryptedSharedPreferences`. Android Auto Backup and API 31+ device-to-device data extraction are explicitly disabled (`backup_rules.xml`, `data_extraction_rules.xml`).
+- **Biometric Lock & Screen Privacy:** Optional AndroidX `BiometricPrompt` lock on launch paired with `WindowManager.LayoutParams.FLAG_SECURE` to block screenshots and Recents thumbnail leaks.
+- **Full Data Control & Deletion (GDPR / CCPA / PDPA / Google Play):** Local JSON backup/restore, CSV export/import, **Clear App Data**, and **Delete Account & All Data** (deletes Drive AppData backup, revokes OAuth token, and wipes all local databases, preferences, and encrypted secrets).
+- **Legal & Policy Pages:** [Privacy Policy](docs/privacy.html) · [Terms of Service](docs/terms.html) · [Account & Data Deletion](docs/data-deletion.html)
 
 ---
 

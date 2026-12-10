@@ -41,6 +41,10 @@ object NotificationActionCache {
         cache.remove(key)
     }
 
+    fun clearAll() {
+        cache.clear()
+    }
+
     fun hasInlineReply(key: String): Boolean {
         val entry = cache[key] ?: return false
         return entry.replyAction != null && entry.remoteInput != null

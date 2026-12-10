@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financialcontrolapp.data.repository.CommsFeedItem
 import com.example.financialcontrolapp.ui.components.EmptyStateView
 import com.example.financialcontrolapp.ui.components.InlineStatusBanner
+import com.example.financialcontrolapp.ui.components.NotificationAccessDisclosureDialog
 import com.example.financialcontrolapp.ui.components.SectionHeader
 import com.example.financialcontrolapp.ui.components.StatusPill
 import com.example.financialcontrolapp.ui.components.formatRelativeTime
@@ -93,6 +94,7 @@ fun CommsScreen(viewModel: CommsViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    var showNotifDisclosureDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -115,7 +117,7 @@ fun CommsScreen(viewModel: CommsViewModel) {
 
     CommsContent(
         state = state,
-        onOpenNotificationSettings = openNotificationSettings,
+        onOpenNotificationSettings = { showNotifDisclosureDialog = true },
         onSelectFilter = viewModel::selectFilter,
         onToggleShowMuted = viewModel::toggleShowMuted,
         onMarkAsRead = viewModel::markAsRead,
@@ -128,6 +130,16 @@ fun CommsScreen(viewModel: CommsViewModel) {
         onSendInlineReply = viewModel::sendInlineReply,
         onClearMessages = viewModel::clearMessages,
     )
+
+    if (showNotifDisclosureDialog) {
+        NotificationAccessDisclosureDialog(
+            onAcceptAndContinue = {
+                showNotifDisclosureDialog = false
+                openNotificationSettings()
+            },
+            onDismiss = { showNotifDisclosureDialog = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
