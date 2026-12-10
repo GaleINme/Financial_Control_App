@@ -98,12 +98,10 @@ class MainActivity : FragmentActivity() {
                 val googleConsentLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartIntentSenderForResult(),
                 ) { activityResult ->
-                    if (activityResult.resultCode != RESULT_OK) {
-                        isSigningIn = false
-                        signInError = "Google Sign-In was cancelled. Sign in with Google to access the app."
-                        return@rememberLauncherForActivityResult
-                    }
-                    container.googleDriveSyncManager.extractAccessTokenFromIntent(activityResult.data)
+                    container.googleDriveSyncManager.extractAccessTokenFromIntent(
+                        data = activityResult.data,
+                        resultCode = activityResult.resultCode,
+                    )
                         .onSuccess { token -> finishSignInWithToken(token) }
                         .onFailure { err ->
                             isSigningIn = false

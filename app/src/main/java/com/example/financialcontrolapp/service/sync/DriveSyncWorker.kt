@@ -25,7 +25,11 @@ class DriveSyncWorker(
             return Result.success()
         }
         val syncResult = app.container.googleDriveSyncManager.syncNow(interactive = false)
-        return if (syncResult.isSuccess) Result.success() else Result.retry()
+        return when {
+            syncResult.isSuccess -> Result.success()
+            runAttemptCount >= 3 -> Result.failure()
+            else -> Result.retry()
+        }
     }
 
     companion object {

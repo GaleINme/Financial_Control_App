@@ -1,8 +1,12 @@
 package com.example.financialcontrolapp.data.sync
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
 import com.example.financialcontrolapp.data.backup.BackupRestoreManager
 import com.example.financialcontrolapp.data.backup.BackupSummary
 import com.example.financialcontrolapp.data.preferences.UserPreferencesRepository
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -81,20 +86,45 @@ class GoogleDriveSyncManager(
                 }
             }
         } catch (e: ApiException) {
+            Log.w(TAG, "beginGoogleSignIn ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
             GoogleAuthStartResult.Failed(formatAuthError(e))
         } catch (e: Exception) {
+            Log.w(TAG, "beginGoogleSignIn failed", e)
             GoogleAuthStartResult.Failed(e.message ?: "Unable to start Google Sign-In.")
         }
     }
 
-    fun extractAccessTokenFromIntent(data: Intent?): Result<String> = runCatching {
-        val result: AuthorizationResult = authClient.getAuthorizationResultFromIntent(data)
-        val token = result.accessToken
-        require(!token.isNullOrBlank()) {
-            "Google Sign-In did not return a Drive access token."
+    fun extractAccessTokenFromIntent(
+        data: Intent?,
+        resultCode: Int = Activity.RESULT_OK,
+    ): Result<String> {
+        Log.d(TAG, "extractAccessTokenFromIntent resultCode=$resultCode hasData=${data != null} extras=${data?.extras?.keySet()}")
+        if (data == null) {
+            val message = if (resultCode != Activity.RESULT_OK) {
+                "Google Sign-In was cancelled. Sign in with Google to access the app."
+            } else {
+                "Google Sign-In returned no authorization data."
+            }
+            return Result.failure(IllegalStateException(message))
         }
-        lastAccessToken = token
-        token
+        return try {
+            val result: AuthorizationResult = authClient.getAuthorizationResultFromIntent(data)
+            val token = result.accessToken
+            if (token.isNullOrBlank()) {
+                Result.failure(
+                    IllegalStateException("Google Sign-In did not return a Drive access token."),
+                )
+            } else {
+                lastAccessToken = token
+                Result.success(token)
+            }
+        } catch (e: ApiException) {
+            Log.w(TAG, "getAuthorizationResultFromIntent ApiException code=${e.statusCode}: ${e.status.statusMessage}", e)
+            Result.failure(IllegalStateException(formatAuthError(e), e))
+        } catch (e: Exception) {
+            Log.w(TAG, "getAuthorizationResultFromIntent failed", e)
+            Result.failure(IllegalStateException(e.message ?: "Google authorization failed.", e))
+        }
     }
 
     /**
@@ -271,13 +301,38 @@ class GoogleDriveSyncManager(
             .build()
 
     private fun formatAuthError(e: ApiException): String {
+        val sha1 = getAppSigningSha1()
+        val pkg = context.packageName
         return when (e.statusCode) {
-            10 -> "Google Sign-In configuration error (DEVELOPER_ERROR / code 10). Add your app's Android OAuth client ID & SHA-1 fingerprint and enable the Google Drive API in Google Cloud Console."
+            8, 10 -> buildString {
+                append("Google Sign-In is not registered in Google Cloud Console (code ${e.statusCode}). ")
+                append("Create an Android OAuth 2.0 Client ID for package \"$pkg\"")
+                if (!sha1.isNullOrBlank()) {
+                    append(" with SHA-1 $sha1")
+                }
+                append(", enable the Google Drive API, and add your Google email as a Test user on the OAuth consent screen.")
+            }
             7 -> "Network error while contacting Google. Check your internet connection and retry."
-            16, 12501 -> "Google Sign-In was cancelled."
-            else -> "Google Sign-In failed (code ${e.statusCode}): ${e.localizedMessage ?: "Unknown error"}"
+            16, 12501 -> "Google Sign-In was cancelled. Sign in with Google to access the app."
+            else -> "Google Sign-In failed (code ${e.statusCode}): ${e.status.statusMessage ?: e.localizedMessage ?: "Unknown error"}"
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun getAppSigningSha1(): String? = runCatching {
+        val pm = context.packageManager
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo ?: return@runCatching null
+            if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners
+            else signingInfo.signingCertificateHistory
+        } else {
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return@runCatching null
+        val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { byte -> "%02X".format(byte) }
+    }.getOrNull()
 
     private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
         addOnSuccessListener { result ->
@@ -292,6 +347,7 @@ class GoogleDriveSyncManager(
     }
 
     companion object {
+        private const val TAG = "GoogleDriveSync"
         const val SCOPE_DRIVE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
         const val SCOPE_EMAIL = "https://www.googleapis.com/auth/userinfo.email"
         const val SCOPE_PROFILE = "https://www.googleapis.com/auth/userinfo.profile"

@@ -376,6 +376,14 @@ fun SettingsContent(
                     )
                 }
 
+                if (state.cloudSyncState.status == CloudSyncStatus.ERROR && !state.cloudSyncState.message.isNullOrBlank()) {
+                    Text(
+                        text = state.cloudSyncState.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.negative,
+                    )
+                }
+
                 ToggleRow(
                     title = "Auto-Sync with Google Drive",
                     subtitle = "Automatically back up to your private Drive AppData folder when leaving the app & periodically",
