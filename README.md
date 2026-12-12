@@ -1,5 +1,6 @@
 # LifeOS — Personal Finance, Food, Health & Comms for Android
 
+[![Website](https://img.shields.io/badge/Website-LifeOS%20Pages-059669?style=for-the-badge)](https://galeinme.github.io/Financial_Control_App/)
 [![Latest Release](https://img.shields.io/github/v/release/GaleINme/Financial_Control_App?style=for-the-badge&color=10B981)](https://github.com/GaleINme/Financial_Control_App/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-38BDF8?style=for-the-badge)](#)
 [![Kotlin & Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose%20M3-A78BFA?style=for-the-badge)](#)
@@ -10,8 +11,9 @@
 
 ## Download Signed Release APK (Free Direct Install)
 
-Open the latest release directly on your Android phone:
+Open the live landing page or latest release directly on your Android phone:
 
+- **Website & Install Guide:** https://galeinme.github.io/Financial_Control_App/
 - **Latest Release Page & SHA-256:** https://github.com/GaleINme/Financial_Control_App/releases/latest
 - **Direct Latest Signed APK:** https://github.com/GaleINme/Financial_Control_App/releases/latest/download/LifeOS-latest.apk
 - **Direct v1.4.0 APK:** https://github.com/GaleINme/Financial_Control_App/releases/download/v1.4.0/LifeOS-v1.4.0.apk
@@ -61,7 +63,7 @@ Open the latest release directly on your Android phone:
 - **Hardware-Backed API Key Encryption & Backup Hardening:** Gemini API keys are stored strictly on-device in AES-256-GCM / Android Keystore `EncryptedSharedPreferences` (with session-only memory fallback if Keystore is unavailable—never plaintext on disk). Android Auto Backup and API 31+ device-to-device data extraction are disabled (`allowBackup="false"`, `backup_rules.xml`, `data_extraction_rules.xml`).
 - **Biometric Lock & Screen Privacy:** Optional AndroidX `BiometricPrompt` lock on launch and after 15s backgrounding, paired with `WindowManager.LayoutParams.FLAG_SECURE` to block screenshots and Recents thumbnails.
 - **Full Data Control & Deletion:** Local JSON backup/restore, CSV export/import, **Clear App Data** (wipes Room DB, preferences, meal photos, and camera cache), and **Delete Account & All Data** (deletes Drive AppData backup, revokes OAuth token, and wipes all local data).
-- **Legal & Policy Pages:** [Privacy Policy](docs/privacy.html) · [Terms of Service](docs/terms.html) · [Account & Data Deletion](docs/data-deletion.html)
+- **Website & Legal Pages:** [Home](https://galeinme.github.io/Financial_Control_App/) · [Privacy Policy](https://galeinme.github.io/Financial_Control_App/privacy.html) · [Terms of Service](https://galeinme.github.io/Financial_Control_App/terms.html) · [Account & Data Deletion](https://galeinme.github.io/Financial_Control_App/data-deletion.html)
 
 ---
 
