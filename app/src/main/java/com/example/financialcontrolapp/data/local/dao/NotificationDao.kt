@@ -33,6 +33,9 @@ interface NotificationDao {
     @Query("DELETE FROM cached_notifications WHERE notificationKey = :key")
     suspend fun deleteByKey(key: String)
 
+    @Query("DELETE FROM cached_notifications WHERE isRead = 1 AND timestamp < :cutoffMillis")
+    suspend fun deleteReadOlderThan(cutoffMillis: Long)
+
     @Query("DELETE FROM cached_notifications")
     suspend fun deleteAllNotifications()
 

@@ -73,7 +73,7 @@ fun BiometricLockScreen(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = "Your financial, nutrition, health, and messaging data stay encrypted locally. Authenticate to continue.",
+                    text = "Your financial, nutrition, health, and messaging records remain private inside your device's protected app storage. Authenticate to continue.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,

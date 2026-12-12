@@ -13,6 +13,7 @@
 
 # Local config & signing secrets
 local.properties
+google-services.json
 *.jks
 *.keystore
 *.env

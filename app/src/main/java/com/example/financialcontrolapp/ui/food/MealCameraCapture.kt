@@ -63,7 +63,9 @@ fun MealCameraCaptureDialog(
 
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { cameraProviderFuture.get().unbindAll() }
+            if (cameraProviderFuture.isDone) {
+                runCatching { cameraProviderFuture.get().unbindAll() }
+            }
         }
     }
 

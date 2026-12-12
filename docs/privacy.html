@@ -53,10 +53,10 @@
     </nav>
 
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective Date: December 10, 2026 · Application: LifeOS (<code>com.example.financialcontrolapp</code>) · Contact: <a href="mailto:leawbk@gmail.com">leawbk@gmail.com</a></p>
+    <p class="meta">Effective Date: December 12, 2026 · Application: LifeOS (<code>io.github.galeinme.lifeos</code>) · Contact: <a href="mailto:leawbk@gmail.com">leawbk@gmail.com</a></p>
 
     <div class="callout">
-      <strong>Local-First Architecture:</strong> LifeOS operates without any developer-owned backend server, analytics SDK, advertising network, or third-party data broker. Your financial, nutrition, health, and messaging records stay on your Android device inside a private local SQLite (Room) database and, when authorized by you, back up exclusively to your own private Google Drive <code>appDataFolder</code>.
+      <strong>Local-First Architecture:</strong> LifeOS operates without any developer-owned backend server, analytics SDK, advertising network, or third-party data broker. You can use LifeOS completely offline on your Android device inside its private local SQLite (Room) database, or optionally sign in with Google to back up your financial, nutrition, health, and settings records to your own private Google Drive <code>appDataFolder</code>.
     </div>
 
     <h2>1. Google API Services User Data Policy &amp; Limited Use Disclosure</h2>
@@ -83,9 +83,9 @@
     <p>With your explicit runtime permission, LifeOS reads the following Health Connect record types strictly to display personal wellness dashboards, calculate your daily Net Calorie Balance, and generate optional user-requested wellness summaries:</p>
     <ul>
       <li>Steps (<code>StepsRecord</code>), Sleep Sessions (<code>SleepSessionRecord</code>), Heart Rate (<code>HeartRateRecord</code>), Active &amp; Total Calories Burned, Exercise Sessions, and Weight.</li>
-      <li>Background Read (<code>READ_HEALTH_DATA_IN_BACKGROUND</code>): Optional periodic local sync via Android WorkManager so your daily dashboard remains up to date without manual refreshes. You may disable background sync at any time in Settings.</li>
+      <li>Health Connect data is read only when you actively use the app (foreground sync only; no background health read permission is requested).</li>
     </ul>
-    <p>Health Connect records are cached strictly in your device's local database (and your private Drive AppData backup if enabled) and are never shared with advertisers, insurers, employers, or third-party brokers.</p>
+    <p>Health Connect records are cached in your device's local database (and your private Drive AppData backup if you enable Google Drive sync) and are never shared with advertisers, insurers, employers, or third-party brokers. Aggregated 7–14 day wellness summaries are sent to Google Gemini only when you manually tap an AI analysis action using your own API key.</p>
 
     <h2>3. Notification Access (Unified Comms &amp; Optional Payment Alerts)</h2>
     <p>
@@ -95,7 +95,7 @@
       <li><strong>Unified Communications Hub:</strong> Reads notification previews strictly from WhatsApp, WhatsApp Business, Facebook Messenger, and Instagram to display a local unified inbox and trigger native Android <code>RemoteInput</code> replies.</li>
       <li><strong>Optional Payment Capture (Disabled by Default):</strong> When manually enabled in Settings, parses transaction alerts only from user-approved banking/e-wallet package names into local Pending Transactions for manual review.</li>
     </ul>
-    <p>Notification text is processed 100% on-device and is never transmitted to any developer server or third-party analytics service.</p>
+    <p>Notification text is processed 100% on-device, is excluded from Google Drive cloud backups, and is never transmitted to any developer server or third-party analytics service.</p>
 
     <h2>4. Camera, Photos &amp; User-Initiated AI Analysis (Google Gemini)</h2>
     <ul>
@@ -107,7 +107,7 @@
     <p>LifeOS implements defense-in-depth technical safeguards aligned with <strong>ISO/IEC 27001</strong>, <strong>ISO/IEC 27701</strong>, and <strong>OWASP MASVS</strong>:</p>
     <ul>
       <li><strong>Transport Security (RFC 8446 / RFC 9110):</strong> Cleartext HTTP traffic is strictly disabled via Android <code>network_security_config.xml</code> (system CAs only) and OkHttp <code>RESTRICTED_TLS</code> / <code>MODERN_TLS</code> (TLS 1.2+ / TLS 1.3 AEAD ciphers, no SSL downgrades).</li>
-      <li><strong>Encryption at Rest:</strong> API keys are stored using Android Keystore AES-256-GCM / AES-256-SIV via <code>EncryptedSharedPreferences</code>.</li>
+      <li><strong>Storage &amp; Key Protection:</strong> API keys are stored using Android Keystore AES-256-GCM / AES-256-SIV (and never written in plaintext to disk if Keystore is unavailable). Local Room database and meal photos reside in Android's app-private sandbox protected by OS File-Based Encryption.</li>
       <li><strong>Backup &amp; Screen Protection:</strong> Android Auto Backup and Device-to-Device extraction are explicitly excluded via <code>backup_rules.xml</code> and <code>data_extraction_rules.xml</code>. When Biometric Lock is enabled, <code>FLAG_SECURE</code> prevents unauthorized screenshots and Recents thumbnail leaks.</li>
       <li><strong>OAuth 2.0 Token Revocation (RFC 7009):</strong> Account deletion programmatically revokes your Google OAuth token at <code>https://oauth2.googleapis.com/revoke</code> and deletes your hidden Drive AppData backup.</li>
     </ul>

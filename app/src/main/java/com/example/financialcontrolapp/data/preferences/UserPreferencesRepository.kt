@@ -34,16 +34,20 @@ data class UserSettings(
     val liquidCashReserve: Double = 10000.0,
     val biometricLockEnabled: Boolean = false,
     val paymentCaptureEnabled: Boolean = false,
-    val backgroundHealthSyncEnabled: Boolean = true,
+    val backgroundHealthSyncEnabled: Boolean = false,
     val watchedPaymentPackages: Set<String> = DEFAULT_PAYMENT_PACKAGES,
     val googleAccountEmail: String = "",
     val googleDisplayName: String = "",
     val googlePhotoUrl: String = "",
+    val offlineModeEnabled: Boolean = false,
     val autoDriveSyncEnabled: Boolean = true,
     val lastDriveSyncEpochMillis: Long = 0L,
 ) {
     val isSignedInWithGoogle: Boolean
         get() = googleAccountEmail.isNotBlank()
+
+    val hasAppAccess: Boolean
+        get() = isSignedInWithGoogle || offlineModeEnabled
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
         const val DEFAULT_CURRENCY = "MYR"
@@ -105,6 +109,7 @@ class UserPreferencesRepository(private val context: Context) {
         val GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("google_account_email")
         val GOOGLE_DISPLAY_NAME = stringPreferencesKey("google_display_name")
         val GOOGLE_PHOTO_URL = stringPreferencesKey("google_photo_url")
+        val OFFLINE_MODE_ENABLED = booleanPreferencesKey("offline_mode_enabled")
         val AUTO_DRIVE_SYNC_ENABLED = booleanPreferencesKey("auto_drive_sync_enabled")
         val LAST_DRIVE_SYNC_EPOCH_MILLIS = androidx.datastore.preferences.core.longPreferencesKey("last_drive_sync_epoch_millis")
     }
@@ -127,12 +132,13 @@ class UserPreferencesRepository(private val context: Context) {
             liquidCashReserve = prefs[Keys.LIQUID_CASH_RESERVE] ?: 10000.0,
             biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false,
             paymentCaptureEnabled = prefs[Keys.PAYMENT_CAPTURE_ENABLED] ?: false,
-            backgroundHealthSyncEnabled = prefs[Keys.BACKGROUND_HEALTH_SYNC_ENABLED] ?: true,
+            backgroundHealthSyncEnabled = prefs[Keys.BACKGROUND_HEALTH_SYNC_ENABLED] ?: false,
             watchedPaymentPackages = prefs[Keys.WATCHED_PAYMENT_PACKAGES]
                 ?: UserSettings.DEFAULT_PAYMENT_PACKAGES,
             googleAccountEmail = prefs[Keys.GOOGLE_ACCOUNT_EMAIL].orEmpty(),
             googleDisplayName = prefs[Keys.GOOGLE_DISPLAY_NAME].orEmpty(),
             googlePhotoUrl = prefs[Keys.GOOGLE_PHOTO_URL].orEmpty(),
+            offlineModeEnabled = prefs[Keys.OFFLINE_MODE_ENABLED] ?: false,
             autoDriveSyncEnabled = prefs[Keys.AUTO_DRIVE_SYNC_ENABLED] ?: true,
             lastDriveSyncEpochMillis = prefs[Keys.LAST_DRIVE_SYNC_EPOCH_MILLIS] ?: 0L,
         )
@@ -200,6 +206,13 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.GOOGLE_ACCOUNT_EMAIL] = email.trim()
             prefs[Keys.GOOGLE_DISPLAY_NAME] = displayName.trim()
             prefs[Keys.GOOGLE_PHOTO_URL] = photoUrl.trim()
+            prefs[Keys.OFFLINE_MODE_ENABLED] = false
+        }
+    }
+
+    suspend fun setOfflineModeEnabled(enabled: Boolean) {
+        context.userSettingsDataStore.edit { prefs ->
+            prefs[Keys.OFFLINE_MODE_ENABLED] = enabled
         }
     }
 
@@ -209,6 +222,7 @@ class UserPreferencesRepository(private val context: Context) {
             prefs.remove(Keys.GOOGLE_DISPLAY_NAME)
             prefs.remove(Keys.GOOGLE_PHOTO_URL)
             prefs.remove(Keys.LAST_DRIVE_SYNC_EPOCH_MILLIS)
+            prefs[Keys.OFFLINE_MODE_ENABLED] = false
         }
     }
 

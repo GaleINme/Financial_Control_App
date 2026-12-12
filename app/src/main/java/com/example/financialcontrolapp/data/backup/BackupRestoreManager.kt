@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 
 @Serializable
 data class FullBackupPayload(
@@ -49,13 +50,25 @@ class BackupRestoreManager(
         encodeDefaults = true
     }
 
-    suspend fun serializeBackupJson(): Pair<String, BackupSummary> = withContext(Dispatchers.IO) {
+    /**
+     * Serializes local data for backup.
+     * For cloud sync (Google Drive), [includeNotifications] defaults to false so third-party
+     * messaging notification previews stay strictly on-device as stated in the Privacy Policy.
+     */
+    suspend fun serializeBackupJson(
+        includeNotifications: Boolean = false,
+    ): Pair<String, BackupSummary> = withContext(Dispatchers.IO) {
+        val notifications = if (includeNotifications) {
+            database.notificationDao().getAllNotificationsOnce()
+        } else {
+            emptyList()
+        }
         val payload = FullBackupPayload(
             settings = preferencesRepository.getSettingsOnce(),
             transactions = database.transactionDao().getAllTransactionsOnce(),
             meals = database.mealDao().getAllMealsOnce(),
             healthSnapshots = database.healthSnapshotDao().getAllSnapshotsOnce(),
-            notifications = database.notificationDao().getAllNotificationsOnce(),
+            notifications = notifications,
             senderPreferences = database.notificationDao().getAllSenderPreferencesOnce(),
             aiInsights = database.aiInsightDao().getAllInsightsOnce(),
         )
@@ -107,6 +120,11 @@ class BackupRestoreManager(
                 preferences = emptyList(),
             )
             database.aiInsightDao().replaceAll(emptyList())
+            // Permanently remove all captured meal photos, camera caches, and temp backups on disk
+            File(context.filesDir, "meals").deleteRecursively()
+            File(context.filesDir, "backups").deleteRecursively()
+            File(context.cacheDir, "camera").deleteRecursively()
+            Unit
         }
     }
 

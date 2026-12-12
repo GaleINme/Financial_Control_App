@@ -166,7 +166,11 @@ class SettingsViewModel(
             securePrefsManager.setGeminiApiKey(apiKey)
             preferencesRepository.updateGeminiModel(modelName)
             val resolved = UserSettings.migrateDeprecatedModel(modelName)
-            statusMessage.value = "Saved Gemini API key (encrypted) and model ($resolved)."
+            statusMessage.value = if (securePrefsManager.isHardwareEncrypted) {
+                "Saved Gemini API key (Keystore encrypted) and model ($resolved)."
+            } else {
+                "Gemini API key stored in memory for this session only (Keystore unavailable); model set to $resolved."
+            }
         }
     }
 

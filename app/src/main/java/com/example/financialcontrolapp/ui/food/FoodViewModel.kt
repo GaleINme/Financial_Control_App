@@ -1,6 +1,7 @@
 package com.example.financialcontrolapp.ui.food
 
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -119,10 +120,16 @@ class FoodViewModel(
             errorMessage.value = null
             statusMessage.value = null
 
-            val persistedUri = foodRepository.persistMealImageLocally(sourceUri).getOrNull()
-                ?: sourceUri.toString()
+            val persistedResult = foodRepository.persistMealImageLocally(sourceUri)
+            val persistedUri = persistedResult.getOrNull() ?: sourceUri.toString()
+            val analysisUri = if (persistedResult.isSuccess) {
+                foodRepository.cleanupTempCameraFile(sourceUri)
+                persistedUri.toUri()
+            } else {
+                sourceUri
+            }
 
-            foodRepository.analyzeMealImage(sourceUri)
+            foodRepository.analyzeMealImage(analysisUri)
                 .onSuccess { analysis ->
                     val dishes = analysis.dishes.map { d ->
                         DishEstimate(
@@ -207,7 +214,9 @@ class FoodViewModel(
     }
 
     fun dismissDraft() {
+        val orphanUri = pendingDraft.value?.localImageUri
         pendingDraft.value = null
+        foodRepository.deleteLocalMealImageIfOwned(orphanUri)
     }
 
     fun deleteMeal(id: Long) {

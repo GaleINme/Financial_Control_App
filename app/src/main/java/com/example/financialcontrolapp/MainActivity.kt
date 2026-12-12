@@ -12,9 +12,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,10 +83,10 @@ class MainActivity : FragmentActivity() {
                     .collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
 
-                // Enforce FLAG_SECURE when Biometric Lock is enabled (blocks Recents snapshots
-                // and unauthorized screen capture of financial/health data — OWASP MASVS-PLATFORM).
+                // Enforce FLAG_SECURE during cold start and whenever Biometric Lock is enabled
+                // (blocks Recents snapshots & screen capture — OWASP MASVS-PLATFORM).
                 SideEffect {
-                    if (settings?.biometricLockEnabled == true) {
+                    if (settings == null || settings?.biometricLockEnabled == true) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     } else {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -93,6 +98,8 @@ class MainActivity : FragmentActivity() {
 
                 var isUnlocked by remember { mutableStateOf(false) }
                 var lockError by remember { mutableStateOf<String?>(null) }
+                var backgroundedAtElapsed by remember { mutableLongStateOf(0L) }
+                val lifecycleOwner = LocalLifecycleOwner.current
 
                 fun finishSignInWithToken(accessToken: String) {
                     scope.launch {
@@ -156,9 +163,40 @@ class MainActivity : FragmentActivity() {
                     )
                 }
 
-                LaunchedEffect(settings?.isSignedInWithGoogle, settings?.biometricLockEnabled) {
+                // Re-lock after backgrounding when Biometric Lock is enabled (prevents bypass on resume)
+                DisposableEffect(lifecycleOwner, settings?.biometricLockEnabled) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_STOP -> {
+                                if (!isChangingConfigurations) {
+                                    backgroundedAtElapsed = android.os.SystemClock.elapsedRealtime()
+                                }
+                            }
+                            Lifecycle.Event.ON_START -> {
+                                val elapsed = if (backgroundedAtElapsed > 0L) {
+                                    android.os.SystemClock.elapsedRealtime() - backgroundedAtElapsed
+                                } else {
+                                    0L
+                                }
+                                if (settings?.biometricLockEnabled == true &&
+                                    backgroundedAtElapsed > 0L &&
+                                    elapsed >= BIOMETRIC_RELOCK_TIMEOUT_MS
+                                ) {
+                                    isUnlocked = false
+                                    backgroundedAtElapsed = 0L
+                                    triggerBiometric()
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
+                LaunchedEffect(settings?.hasAppAccess, settings?.biometricLockEnabled) {
                     val current = settings ?: return@LaunchedEffect
-                    if (!current.isSignedInWithGoogle) {
+                    if (!current.hasAppAccess) {
                         isUnlocked = false
                         return@LaunchedEffect
                     }
@@ -178,12 +216,18 @@ class MainActivity : FragmentActivity() {
                         currentSettings == null -> {
                             // Brief themed surface while DataStore loads initial preference
                         }
-                        !currentSettings.isSignedInWithGoogle -> {
+                        !currentSettings.hasAppAccess -> {
                             GoogleSignInGateScreen(
                                 isLoading = isSigningIn,
                                 statusMessage = if (isSigningIn) cloudSyncState.message else null,
                                 errorMessage = signInError,
                                 onSignInClick = triggerGoogleSignIn,
+                                onContinueOfflineClick = {
+                                    scope.launch {
+                                        signInError = null
+                                        container.userPreferencesRepository.setOfflineModeEnabled(true)
+                                    }
+                                },
                             )
                         }
                         currentSettings.biometricLockEnabled && !isUnlocked -> {
@@ -196,6 +240,9 @@ class MainActivity : FragmentActivity() {
                             CommandCenterApp(
                                 container = container,
                                 themeViewModel = themeVm,
+                                isConnectingGoogle = isSigningIn,
+                                googleConnectError = signInError,
+                                onConnectGoogleClick = triggerGoogleSignIn,
                             )
                         }
                     }
@@ -213,5 +260,9 @@ class MainActivity : FragmentActivity() {
                 DriveSyncWorker.enqueueImmediateSync(applicationContext)
             }
         }
+    }
+
+    companion object {
+        private const val BIOMETRIC_RELOCK_TIMEOUT_MS = 15_000L
     }
 }

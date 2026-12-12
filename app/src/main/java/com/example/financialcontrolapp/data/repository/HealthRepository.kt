@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 class HealthRepository(
     private val healthSnapshotDao: HealthSnapshotDao,
@@ -90,7 +91,7 @@ class HealthRepository(
         } else {
             snapshots.forEach { s ->
                 val date = LocalDate.ofEpochDay(s.dateEpochDay)
-                val sleepHrs = String.format("%.1f", s.sleepDurationMinutes / 60.0)
+                val sleepHrs = String.format(Locale.US, "%.1f", s.sleepDurationMinutes / 60.0)
                 contextBuilder.appendLine(
                     "$date: steps=${s.steps}, sleep=${sleepHrs}h, restingHR=${s.restingHeartRateBpm ?: "N/A"}, " +
                         "activeKcal=${s.activeCaloriesBurned}, totalKcal=${s.totalCaloriesBurned}, " +

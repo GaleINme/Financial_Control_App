@@ -1,4 +1,4 @@
-name: Build & Publish Android APK Release
+name: Build & Publish Signed Android Release APK
 
 on:
   push:
@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag name (e.g. v1.3.0)"
+        description: "Release tag name (e.g. v1.4.0)"
         required: true
-        default: "v1.3.0"
+        default: "v1.4.0"
 
 permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,47 +28,89 @@ jobs:
           java-version: "21"
 
       - name: Accept Android SDK licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Restore consistent debug keystore (if secret configured)
+      - name: Decode release keystore from GitHub Secrets
+        id: keystore
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PWD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PWD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
-            echo "Restored consistent debug keystore from repository secret."
-          else
-            echo "ANDROID_DEBUG_KEYSTORE_BASE64 not set; using default ephemeral debug keystore."
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PWD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PWD" ]; then
+            echo "::error::Missing signing secrets. Add RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD under Settings -> Secrets and variables -> Actions."
+            exit 1
           fi
+          KEYSTORE_PATH="${RUNNER_TEMP}/lifeos-release.jks"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests & build Debug APK
+      - name: Run unit tests, release lint & build signed Release APK
+        env:
+          RELEASE_STORE_FILE: ${{ steps.keystore.outputs.path }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --stacktrace
 
-      - name: Rename APK for release
-        id: apk
+      - name: Verify APK signature and prepare release assets
+        id: release_assets
         run: |
           TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
-          APK_NAME="LifeOS-${TAG}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
-          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          RAW_APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            echo "::error::Expected signed release APK not found at $RAW_APK"
+            exit 1
+          fi
 
-      - name: Upload APK build artifact
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$RAW_APK"
+          fi
+
+          mkdir -p release-assets
+          VERSIONED_APK="release-assets/LifeOS-${TAG}.apk"
+          LATEST_APK="release-assets/LifeOS-latest.apk"
+          CHECKSUM_FILE="release-assets/LifeOS-${TAG}.sha256"
+
+          cp "$RAW_APK" "$VERSIONED_APK"
+          cp "$RAW_APK" "$LATEST_APK"
+          (cd release-assets && sha256sum "LifeOS-${TAG}.apk" > "LifeOS-${TAG}.sha256")
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "versioned_apk=$VERSIONED_APK" >> "$GITHUB_OUTPUT"
+          echo "latest_apk=$LATEST_APK" >> "$GITHUB_OUTPUT"
+          echo "checksum_file=$CHECKSUM_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload R8 mapping & release APK as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.apk.outputs.apk_name }}
-          path: ${{ steps.apk.outputs.apk_name }}
+          name: LifeOS-${{ steps.release_assets.outputs.tag }}-build-artifacts
+          path: |
+            ${{ steps.release_assets.outputs.versioned_apk }}
+            ${{ steps.release_assets.outputs.checksum_file }}
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
 
-      - name: Publish GitHub Release with APK
+      - name: Publish GitHub Release with signed APK & SHA-256
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.apk.outputs.tag }}
-          name: "LifeOS ${{ steps.apk.outputs.tag }}"
+          tag_name: ${{ steps.release_assets.outputs.tag }}
+          name: "LifeOS ${{ steps.release_assets.outputs.tag }}"
           generate_release_notes: true
-          files: ${{ steps.apk.outputs.apk_name }}
+          make_latest: true
+          files: |
+            ${{ steps.release_assets.outputs.versioned_apk }}
+            ${{ steps.release_assets.outputs.latest_apk }}
+            ${{ steps.release_assets.outputs.checksum_file }}
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/lifeos-release.jks"

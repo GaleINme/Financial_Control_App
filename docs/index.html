@@ -291,22 +291,22 @@
     </nav>
 
     <section class="hero">
-      <div class="badge">v1.3.0 · Native Android · Kotlin &amp; Jetpack Compose</div>
+      <div class="badge" id="release-badge">v1.4.0 · Signed Release APK · Kotlin &amp; Jetpack Compose</div>
       <h1>Your Private <span class="gradient-text">LifeOS</span> for Finance, Food, Health &amp; Comms</h1>
       <p class="subtitle">
         Local-first personal lifestyle and financial control built in Material 3 with Light &amp; Dark themes.
-        Sync Samsung Health via Health Connect, analyze meals &amp; bank statements with Gemini AI,
-        back up privately to Google Drive AppData, and unify WhatsApp, Messenger, and Instagram.
+        Use 100% offline or optionally back up privately to Google Drive AppData, sync wellness via Health Connect,
+        analyze meals &amp; bank statements with Gemini AI, and unify WhatsApp, Messenger, and Instagram.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/GaleINme/Financial_Control_App/releases/download/v1.3.0/LifeOS-v1.3.0.apk">
-          ⬇ Download APK (v1.3.0)
+        <a class="btn btn-primary" id="download-apk-btn" href="https://github.com/GaleINme/Financial_Control_App/releases/latest/download/LifeOS-latest.apk">
+          ⬇ Download Latest APK
         </a>
         <a class="btn btn-secondary" href="https://github.com/GaleINme/Financial_Control_App/releases/latest">
-          All Releases &amp; Notes
+          Release Notes &amp; SHA-256
         </a>
       </div>
-      <p class="meta-note">Android 8.0+ (API 26) · Direct wireless install on your phone — no USB cable required</p>
+      <p class="meta-note" id="release-meta">Android 8.0+ (API 26) · Signed &amp; R8-optimized APK (<code>io.github.galeinme.lifeos</code>) · Free direct install</p>
     </section>
 
     <h2 id="modules" class="section-title">Five Integrated Modules</h2>
@@ -328,56 +328,56 @@
       </div>
       <div class="card">
         <span class="card-tag tag-cyan">Health Connect</span>
-        <h3>Samsung Health Auto-Sync</h3>
-        <p>Pulls Steps, Sleep, Heart Rate, Active/Total Calories, Exercise, and Weight automatically via WorkManager, with manual/screenshot fallback for Stress &amp; Energy Score plus AI trend analysis.</p>
+        <h3>Wellness Sync</h3>
+        <p>Reads Steps, Sleep, Heart Rate, Active/Total Calories, Exercise, and Weight on demand via Android Health Connect, with manual or screenshot fallback for Stress &amp; Energy Score plus AI trend analysis.</p>
       </div>
       <div class="card">
         <span class="card-tag tag-coral">Comms Hub</span>
         <h3>Unified Messaging Inbox</h3>
-        <p>Captures WhatsApp, WhatsApp Business, Messenger, and Instagram alerts locally. Pin VIPs, mute noisy groups, swipe to mark read, tap to jump straight into chat, or send inline replies.</p>
+        <p>Captures WhatsApp, WhatsApp Business, Messenger, and Instagram alerts locally (excluded from cloud backups). Pin VIPs, mute noisy groups, tap to open chat, or send inline replies.</p>
       </div>
       <div class="card">
         <span class="card-tag tag-emerald">Privacy &amp; Sync</span>
-        <h3>Encrypted Local Control + Drive Sync</h3>
-        <p>Room DB local storage, private Google Drive AppData auto-sync, BiometricPrompt lock, EncryptedSharedPreferences for Gemini keys, local JSON/CSV backup &amp; restore, and 1-tap Clear App Data.</p>
+        <h3>Offline-First + Optional Drive Sync</h3>
+        <p>Works 100% offline in local Room storage or syncs to your private Google Drive AppData folder. Includes BiometricPrompt + FLAG_SECURE lock, Android Keystore API key encryption, JSON/CSV backup, and 1-tap data wipe.</p>
       </div>
     </div>
 
-    <h2 id="install" class="section-title">Install Directly on Your Phone (No Cable)</h2>
+    <h2 id="install" class="section-title">Install Directly on Your Phone (Free, No Play Store Required)</h2>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
-        <h4>Download the APK</h4>
-        <p>Open this page on your Android phone and tap <strong>Download APK (v1.3.0)</strong> above.</p>
+        <h4>Download the Signed APK</h4>
+        <p>Open this page on your Android phone and tap <strong>Download Latest APK</strong> above.</p>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <h4>Allow &amp; Install</h4>
-        <p>Tap the downloaded <code>LifeOS-v1.3.0.apk</code> file. If Android asks, enable <em>Install unknown apps</em> for your browser, then tap Install.</p>
+        <p>Tap the downloaded <code>LifeOS-latest.apk</code> file. If Android prompts, allow <em>Install unknown apps</em> for your browser, then tap Install.</p>
       </div>
       <div class="step">
         <div class="step-num">3</div>
-        <h4>Sign In &amp; Add Gemini Key</h4>
-        <p>Sign in with Google for private Drive sync, then open <strong>Settings</strong> to paste your Gemini or Vertex AI Express key (encrypted locally).</p>
+        <h4>Offline or Google Sync</h4>
+        <p>Tap <strong>Continue Offline (Local Only)</strong> to start immediately, or sign in with Google for optional private Drive AppData backup. Add your Gemini key in <strong>Settings</strong> when ready.</p>
       </div>
       <div class="step">
         <div class="step-num">4</div>
-        <h4>Connect Health &amp; Comms</h4>
-        <p>Grant Health Connect in the <strong>Health</strong> tab (enable Samsung Health → Settings → Health Connect) and Notification Access in <strong>Comms</strong>.</p>
+        <h4>Auto-Updates (Optional)</h4>
+        <p>Want automatic update alerts? Install <a href="https://obtainium.imranr.dev/" target="_blank" rel="noopener">Obtainium</a> and add <code>https://github.com/GaleINme/Financial_Control_App</code>.</p>
       </div>
     </div>
 
     <div class="privacy-box">
       <h3>Local-First Privacy Guarantee</h3>
       <p>
-        LifeOS has no backend server and collects zero telemetry. Financial transactions, meal photos, Health Connect snapshots,
-        and notifications live inside your device's Room database and optionally sync only to your personal Google Drive AppData folder.
-        Data is sent to the Google Gemini API only when you explicitly trigger statement parsing, meal analysis, health insights, or the Daily Brief using your own API key.
+        LifeOS has no developer backend server and collects zero analytics or ad telemetry. Financial transactions, meal photos, Health Connect snapshots,
+        and notifications live inside your device's private Room database. If you enable Google Drive sync, backups are stored only in your personal hidden Drive AppData folder (notifications are always excluded).
+        Data is sent to the Google Gemini API only when you explicitly trigger AI analysis using your own API key.
       </p>
     </div>
 
     <footer>
-      <span>LifeOS · Built with Kotlin, Jetpack Compose &amp; Material 3</span>
+      <span>LifeOS (<code>io.github.galeinme.lifeos</code>) · Built with Kotlin, Jetpack Compose &amp; Material 3</span>
       <span>
         <a href="privacy.html">Privacy Policy</a> ·
         <a href="terms.html">Terms of Service</a> ·
@@ -386,5 +386,34 @@
       </span>
     </footer>
   </div>
+
+  <script>
+    (async function () {
+      try {
+        const res = await fetch("https://api.github.com/repos/GaleINme/Financial_Control_App/releases/latest");
+        if (!res.ok) return;
+        const rel = await res.json();
+        const tag = rel.tag_name;
+        const apk = (rel.assets || []).find(a => a.name.endsWith(".apk") && !a.name.endsWith("-latest.apk"))
+          || (rel.assets || []).find(a => a.name.endsWith(".apk"));
+        if (tag) {
+          const badge = document.getElementById("release-badge");
+          if (badge) badge.textContent = `${tag} · Signed Release APK · Kotlin & Jetpack Compose`;
+          const btn = document.getElementById("download-apk-btn");
+          if (btn) {
+            btn.textContent = `⬇ Download APK (${tag})`;
+            if (apk && apk.browser_download_url) btn.href = apk.browser_download_url;
+          }
+          if (apk && apk.size) {
+            const mb = (apk.size / (1024 * 1024)).toFixed(1);
+            const meta = document.getElementById("release-meta");
+            if (meta) meta.textContent = `Android 8.0+ (API 26) · ${mb} MB Signed Release APK (io.github.galeinme.lifeos) · Free direct install`;
+          }
+        }
+      } catch (_) {
+        // Fallback to static latest download URL
+      }
+    })();
+  </script>
 </body>
 </html>

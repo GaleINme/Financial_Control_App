@@ -112,7 +112,7 @@ class GoogleDriveSyncManager(
         }
         if (data == null) {
             val message = if (resultCode != Activity.RESULT_OK) {
-                "Google Sign-In was cancelled. Sign in with Google to access the app."
+                "Google Sign-In was cancelled. You can retry or continue offline."
             } else {
                 "Google Sign-In returned no authorization data."
             }
@@ -184,7 +184,7 @@ class GoogleDriveSyncManager(
                     DriveSyncOutcome.RestoredFromCloud(restored)
                 } else {
                     _syncState.value = CloudSyncState(CloudSyncStatus.SYNCING, "Syncing your data to Google Drive…")
-                    val (serialized, summary) = backupRestoreManager.serializeBackupJson()
+                    val (serialized, summary) = backupRestoreManager.serializeBackupJson(includeNotifications = false)
                     executeWithTokenRetry(initialToken = lastAccessToken ?: accessToken) { token ->
                         driveClient.uploadBackupJson(token, serialized)
                     }
@@ -216,7 +216,7 @@ class GoogleDriveSyncManager(
                 _syncState.value = CloudSyncState(CloudSyncStatus.SYNCING, "Backing up to Google Drive…")
             }
             runCatching {
-                val (serialized, summary) = backupRestoreManager.serializeBackupJson()
+                val (serialized, summary) = backupRestoreManager.serializeBackupJson(includeNotifications = false)
                 executeWithTokenRetry(initialToken = null) { token ->
                     driveClient.uploadBackupJson(token, serialized)
                 }
@@ -348,20 +348,28 @@ class GoogleDriveSyncManager(
             .build()
 
     private fun formatAuthError(e: ApiException): String {
-        val sha1 = getAppSigningSha1()
-        val pkg = context.packageName
         return when (e.statusCode) {
-            8, 10 -> buildString {
-                append("Google Sign-In is not registered in Google Cloud Console (code ${e.statusCode}). ")
-                append("Create an Android OAuth 2.0 Client ID for package \"$pkg\"")
-                if (!sha1.isNullOrBlank()) {
-                    append(" with SHA-1 $sha1")
+            8, 10 -> if (BuildConfig.DEBUG) {
+                val sha1 = getAppSigningSha1()
+                val pkg = context.packageName
+                buildString {
+                    append("Google Sign-In is not registered in Google Cloud Console (code ${e.statusCode}). ")
+                    append("Create an Android OAuth 2.0 Client ID for package \"$pkg\"")
+                    if (!sha1.isNullOrBlank()) {
+                        append(" with SHA-1 $sha1")
+                    }
+                    append(", enable the Google Drive API, and add your Google email as a Test user on the OAuth consent screen.")
                 }
-                append(", enable the Google Drive API, and add your Google email as a Test user on the OAuth consent screen.")
+            } else {
+                "Google Sign-In is currently unavailable. You can continue offline and connect Google Drive later in Settings."
             }
             7 -> "Network error while contacting Google. Check your internet connection and retry."
-            16, 12501 -> "Google Sign-In was cancelled. Sign in with Google to access the app."
-            else -> "Google Sign-In failed (code ${e.statusCode}): ${e.status.statusMessage ?: e.localizedMessage ?: "Unknown error"}"
+            16, 12501 -> "Google Sign-In was cancelled. You can retry or continue offline."
+            else -> if (BuildConfig.DEBUG) {
+                "Google Sign-In failed (code ${e.statusCode}): ${e.status.statusMessage ?: e.localizedMessage ?: "Unknown error"}"
+            } else {
+                "Unable to sign in with Google right now. Please try again or continue offline."
+            }
         }
     }
 

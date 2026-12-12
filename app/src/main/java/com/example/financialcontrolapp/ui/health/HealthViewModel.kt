@@ -137,7 +137,7 @@ class HealthViewModel(
                 stressScore = stressScore,
                 energyScore = energyScore,
             )
-            statusMessage.value = "Saved Samsung Health Stress / Energy metrics for today."
+            statusMessage.value = "Saved Stress / Energy metrics for today."
         }
     }
 

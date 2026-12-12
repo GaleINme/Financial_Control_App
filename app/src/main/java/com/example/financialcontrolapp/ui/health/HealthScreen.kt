@@ -79,6 +79,7 @@ import com.example.financialcontrolapp.service.health.HealthConnectAvailability
 import com.example.financialcontrolapp.ui.components.AiShimmerCard
 import com.example.financialcontrolapp.ui.components.AppCard
 import com.example.financialcontrolapp.ui.components.EmptyStateView
+import com.example.financialcontrolapp.ui.components.HealthConnectDisclosureDialog
 import com.example.financialcontrolapp.ui.components.InlineStatusBanner
 import com.example.financialcontrolapp.ui.components.MetricRing
 import com.example.financialcontrolapp.ui.components.SectionHeader
@@ -96,12 +97,15 @@ fun HealthScreen(viewModel: HealthViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showManualDialog by remember { mutableStateOf(false) }
+    var showHcDisclosureDialog by remember { mutableStateOf(false) }
 
     val hcPermissionLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract(),
-    ) {
+    ) { granted ->
         viewModel.refreshPermissionsStatus()
-        viewModel.syncNow(days = 30)
+        if (granted.isNotEmpty()) {
+            viewModel.syncNow(days = 30)
+        }
     }
 
     val screenshotPicker = rememberLauncherForActivityResult(
@@ -129,9 +133,7 @@ fun HealthScreen(viewModel: HealthViewModel) {
                     }
                 }
                 HealthConnectAvailability.AVAILABLE -> {
-                    hcPermissionLauncher.launch(
-                        viewModel.healthRepository.healthConnectManager.requiredPermissions,
-                    )
+                    showHcDisclosureDialog = true
                 }
                 HealthConnectAvailability.UNAVAILABLE -> Unit
             }
@@ -162,6 +164,18 @@ fun HealthScreen(viewModel: HealthViewModel) {
                 viewModel.saveManualStressAndEnergy(stress, energy)
                 showManualDialog = false
             },
+        )
+    }
+
+    if (showHcDisclosureDialog) {
+        HealthConnectDisclosureDialog(
+            onAcceptAndContinue = {
+                showHcDisclosureDialog = false
+                hcPermissionLauncher.launch(
+                    viewModel.healthRepository.healthConnectManager.requiredPermissions,
+                )
+            },
+            onDismiss = { showHcDisclosureDialog = false },
         )
     }
 }
@@ -202,7 +216,7 @@ fun HealthContent(
         if (state.isSyncing) {
             item {
                 AiShimmerCard(
-                    label = "Syncing Samsung Health records via Health Connect…",
+                    label = "Syncing wellness records via Health Connect…",
                     accentColor = colors.health,
                 )
             }
@@ -317,10 +331,10 @@ fun HealthContent(
             item {
                 EmptyStateView(
                     icon = Icons.Rounded.HealthAndSafety,
-                    title = "Connect Samsung Health",
+                    title = "Connect Health Connect",
                     description = "Grant Health Connect read access to sync steps, sleep, resting HR, and active burn locally.",
                     accentColor = colors.health,
-                    actionLabel = "Connect Samsung Health",
+                    actionLabel = "Connect Health Connect",
                     onAction = onGrantPermissions,
                 )
             }
@@ -346,10 +360,10 @@ private fun SyncStatusPillCard(
         else -> colors.food
     }
     val headline = when {
-        connected -> "Synced with Samsung Health via Health Connect"
+        connected -> "Synced with Health Connect"
         state.availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Health Connect update required"
         state.availability == HealthConnectAvailability.UNAVAILABLE -> "Health Connect unavailable on device"
-        else -> "Connect Samsung Health (${state.grantedPermissionsCount}/${state.totalRequiredPermissions})"
+        else -> "Connect Health Connect (${state.grantedPermissionsCount}/${state.totalRequiredPermissions})"
     }
     val subline = state.latestSnapshot?.let {
         "Last synced ${formatRelativeTime(it.updatedAt)}"
@@ -901,7 +915,7 @@ private fun ManualStressEnergyDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Optional Samsung Health metrics (0–100) not exported to Health Connect.",
+                    text = "Optional wellness metrics (0–100) not exported to Health Connect.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

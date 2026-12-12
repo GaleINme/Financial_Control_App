@@ -2,6 +2,7 @@ package com.example.financialcontrolapp.data.repository
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import com.example.financialcontrolapp.data.local.dao.MealDao
 import com.example.financialcontrolapp.data.local.entity.DishEstimate
 import com.example.financialcontrolapp.data.local.entity.MealEntity
@@ -77,8 +78,36 @@ class FoodRepository(
         return mealDao.insert(entity)
     }
 
-    suspend fun deleteMeal(id: Long) {
+    suspend fun deleteMeal(id: Long) = withContext(Dispatchers.IO) {
+        val existing = mealDao.getMealById(id)
         mealDao.deleteById(id)
+        deleteLocalMealImageIfOwned(existing?.imageUri)
+    }
+
+    fun cleanupTempCameraFile(uri: Uri) {
+        if (uri.scheme != "file") return
+        val path = uri.path ?: return
+        runCatching {
+            val file = File(path).canonicalFile
+            val cameraCacheDir = File(context.cacheDir, "camera").canonicalFile
+            if (file.path.startsWith(cameraCacheDir.path + File.separator) && file.exists()) {
+                file.delete()
+            }
+        }
+    }
+
+    fun deleteLocalMealImageIfOwned(uriString: String?) {
+        if (uriString.isNullOrBlank()) return
+        runCatching {
+            val uri = uriString.toUri()
+            if (uri.scheme != "file") return@runCatching
+            val path = uri.path ?: return@runCatching
+            val file = File(path).canonicalFile
+            val mealsDir = File(context.filesDir, "meals").canonicalFile
+            if (file.path.startsWith(mealsDir.path + File.separator) && file.exists()) {
+                file.delete()
+            }
+        }
     }
 
     fun decodeDishes(dishesJson: String): List<DishEstimate> {

@@ -1,6 +1,7 @@
 package com.example.financialcontrolapp.service.health
 
 import android.content.Context
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -21,8 +22,16 @@ class HealthSyncWorker(
         if (manager.checkAvailability() != HealthConnectAvailability.AVAILABLE) {
             return Result.success()
         }
+        val granted = manager.getGrantedPermissions()
+        if (HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND !in granted) {
+            return Result.success()
+        }
         val result = manager.syncRecentDays(days = 14)
-        return if (result.isSuccess) Result.success() else Result.retry()
+        return when {
+            result.isSuccess -> Result.success()
+            runAttemptCount >= 3 -> Result.failure()
+            else -> Result.retry()
+        }
     }
 
     companion object {

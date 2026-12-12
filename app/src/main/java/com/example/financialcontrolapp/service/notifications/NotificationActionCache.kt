@@ -15,14 +15,17 @@ data class CachedNotificationActions(
     val replyAction: Notification.Action?,
     val remoteInput: RemoteInput?,
     val packageName: String,
+    val cachedAtMillis: Long = System.currentTimeMillis(),
 )
 
 /**
- * In-memory cache mapping active StatusBarNotification keys to their PendingIntents
+ * Bounded in-memory cache mapping active StatusBarNotification keys to their PendingIntents
  * and RemoteInput reply actions so tapping opens the exact conversation and inline replies
  * can be dispatched directly from the Comms Hub.
  */
 object NotificationActionCache {
+
+    private const val MAX_CACHE_ENTRIES = 150
 
     private val cache = ConcurrentHashMap<String, CachedNotificationActions>()
 
@@ -34,7 +37,17 @@ object NotificationActionCache {
             remoteInput = remoteInput,
             packageName = packageName,
         )
+        evictOldestIfNeeded()
         return replyAction != null && remoteInput != null
+    }
+
+    private fun evictOldestIfNeeded() {
+        val overflow = cache.size - MAX_CACHE_ENTRIES
+        if (overflow <= 0) return
+        cache.entries
+            .sortedBy { it.value.cachedAtMillis }
+            .take(overflow)
+            .forEach { cache.remove(it.key) }
     }
 
     fun remove(key: String) {

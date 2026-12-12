@@ -60,11 +60,11 @@ fun LegalDocumentDialog(
                         )
                         LegalSection(
                             heading = "2. Google Health Connect Limited Use",
-                            body = "Health Connect records (Steps, Sleep, Heart Rate, Calories, Exercise, Weight, and optional background sync) are read solely to render your personal wellness dashboard and net calorie balance. Data stays locally on your device (and in your private Drive AppData backup if enabled).",
+                            body = "Health Connect records (Steps, Sleep, Heart Rate, Calories, Exercise, and Weight) are read only while you actively use the app to render your personal wellness dashboard and net calorie balance. Data stays locally on your device (and in your private Drive AppData backup if enabled). Summaries are sent to Google Gemini only when you manually tap an AI analysis button.",
                         )
                         LegalSection(
                             heading = "3. Notification Access (On-Device Only)",
-                            body = "If granted, Notification Access reads only WhatsApp, WhatsApp Business, Messenger, Instagram, and user-enabled banking alerts strictly on-device. Messages are never transmitted to any developer backend.",
+                            body = "If granted, Notification Access reads only WhatsApp, WhatsApp Business, Messenger, Instagram, and user-enabled banking alerts strictly on-device. Message previews are excluded from Google Drive cloud backups and are never transmitted to any developer backend.",
                         )
                         LegalSection(
                             heading = "4. User-Initiated Gemini AI",
@@ -102,7 +102,7 @@ fun LegalDocumentDialog(
                         )
                         LegalSection(
                             heading = "Storage & Screen Security (ISO/IEC 27001 & OWASP MASVS)",
-                            body = "Keystore Encryption: ${if (isHardwareEncrypted) "Active (AES-256-GCM / AES-256-SIV)" else "Fallback Storage"}. Android Auto Backup & Device-to-Device transfer are explicitly excluded via backup_rules.xml and data_extraction_rules.xml. Biometric Lock automatically enables FLAG_SECURE to block screenshots and Recents thumbnails.",
+                            body = "API Key Storage: ${if (isHardwareEncrypted) "Android Keystore Active (AES-256-GCM / AES-256-SIV)" else "Session-Only Memory (never written in plaintext)"}. Local app data lives inside Android's sandboxed storage with Android Auto Backup and Device-to-Device transfer explicitly excluded. Biometric Lock enforces FLAG_SECURE and automatically re-locks after backgrounding.",
                         )
                         LegalSection(
                             heading = "OAuth 2.0 Revocation (RFC 6749 & RFC 7009)",
@@ -172,6 +172,48 @@ fun NotificationAccessDisclosureDialog(
         confirmButton = {
             Button(onClick = onAcceptAndContinue) {
                 Text("Agree & Open Settings")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Not Now")
+            }
+        },
+    )
+}
+
+/**
+ * Google Play Prominent Disclosure displayed BEFORE launching the Health Connect
+ * runtime permission sheet.
+ */
+@Composable
+fun HealthConnectDisclosureDialog(
+    onAcceptAndContinue: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Health Connect Data Disclosure") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "To display your personal wellness dashboard and daily net calorie balance, LifeOS requests read-only Health Connect access to:",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    text = "• Steps, Sleep Sessions, Heart Rate, Active & Total Calories Burned, Exercise Sessions, and Weight.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    text = "Privacy & Limited Use: Data is read only in the foreground, stored locally on your device (and backed up to your private Google Drive AppData folder if you enable Drive sync), and never sold or used for ads. Aggregated wellness summaries are sent to Google Gemini only when you manually tap an AI analysis action using your own API key.",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onAcceptAndContinue) {
+                Text("Agree & Continue")
             }
         },
         dismissButton = {

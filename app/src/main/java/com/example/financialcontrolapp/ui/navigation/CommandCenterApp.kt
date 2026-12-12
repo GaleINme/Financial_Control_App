@@ -74,6 +74,9 @@ import java.util.Locale
 fun CommandCenterApp(
     container: AppContainer,
     themeViewModel: ThemeViewModel,
+    isConnectingGoogle: Boolean = false,
+    googleConnectError: String? = null,
+    onConnectGoogleClick: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -297,7 +300,12 @@ fun CommandCenterApp(
                     CommsScreen(viewModel = commsVm)
                 }
                 composable(SETTINGS_ROUTE) {
-                    SettingsScreen(viewModel = settingsVm)
+                    SettingsScreen(
+                        viewModel = settingsVm,
+                        isConnectingGoogle = isConnectingGoogle,
+                        googleConnectError = googleConnectError,
+                        onConnectGoogleClick = onConnectGoogleClick,
+                    )
                 }
             }
         }

@@ -45,6 +45,9 @@ interface MealDao {
     @Update
     suspend fun update(meal: MealEntity)
 
+    @Query("SELECT * FROM meals WHERE id = :id LIMIT 1")
+    suspend fun getMealById(id: Long): MealEntity?
+
     @Query("DELETE FROM meals WHERE id = :id")
     suspend fun deleteById(id: Long)
 

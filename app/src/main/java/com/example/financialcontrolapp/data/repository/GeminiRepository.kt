@@ -289,31 +289,72 @@ class GeminiRepository(
     private fun encodeUriToInlineData(uri: Uri, requestedMimeType: String): GeminiInlineData {
         val resolvedMime = context.contentResolver.getType(uri) ?: requestedMimeType
         if (resolvedMime.contains("pdf", ignoreCase = true)) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: error("Could not read PDF file.")
-            require(bytes.size <= MAX_PDF_BYTES) {
-                "PDF exceeds 15 MB limit. Please upload a smaller statement or CSV."
-            }
+            val bytes = readBoundedBytes(uri, MAX_PDF_BYTES)
             return GeminiInlineData(
                 mimeType = "application/pdf",
                 data = Base64.encodeToString(bytes, Base64.NO_WRAP),
             )
         }
 
-        // Compress image to max 1280px JPEG for fast, reliable multimodal upload
-        val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("Could not read selected image.")
-        val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
-            ?: error("Selected file is not a valid image.")
-        val scaled = scaleBitmapIfNeeded(bitmap, maxDim = 1280)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
-        if (scaled !== bitmap) scaled.recycle()
-        bitmap.recycle()
+        // Decode image bounds first and subsample so high-resolution photos never cause OOM
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        } ?: error("Could not read selected image.")
+
+        val sampleSize = calculateInSampleSize(
+            width = boundsOpts.outWidth,
+            height = boundsOpts.outHeight,
+            maxDim = MAX_IMAGE_DIM,
+        )
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOpts)
+        } ?: error("Selected file is not a valid image.")
+
+        val scaled = scaleBitmapIfNeeded(bitmap, maxDim = MAX_IMAGE_DIM)
+        val jpegBytes = try {
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            out.toByteArray()
+        } finally {
+            if (scaled !== bitmap) scaled.recycle()
+            bitmap.recycle()
+        }
         return GeminiInlineData(
             mimeType = "image/jpeg",
-            data = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP),
+            data = Base64.encodeToString(jpegBytes, Base64.NO_WRAP),
         )
+    }
+
+    private fun readBoundedBytes(uri: Uri, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                total += read
+                require(total <= maxBytes) {
+                    "PDF exceeds 15 MB limit. Please upload a smaller statement or CSV."
+                }
+                out.write(buffer, 0, read)
+            }
+        } ?: error("Could not read PDF file.")
+        return out.toByteArray()
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, maxDim: Int): Int {
+        if (width <= 0 || height <= 0) return 1
+        var sampleSize = 1
+        while ((width / sampleSize) > maxDim * 2 || (height / sampleSize) > maxDim * 2) {
+            sampleSize *= 2
+        }
+        return sampleSize
     }
 
     private fun scaleBitmapIfNeeded(bitmap: Bitmap, maxDim: Int): Bitmap {
@@ -339,5 +380,6 @@ class GeminiRepository(
 
     companion object {
         private const val MAX_PDF_BYTES = 15 * 1024 * 1024
+        private const val MAX_IMAGE_DIM = 1280
     }
 }

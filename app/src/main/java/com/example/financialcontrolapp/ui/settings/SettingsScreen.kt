@@ -107,7 +107,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    isConnectingGoogle: Boolean = false,
+    googleConnectError: String? = null,
+    onConnectGoogleClick: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -145,6 +150,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     SettingsContent(
         state = state,
         notificationAccessEnabled = notifAccessEnabled,
+        isConnectingGoogle = isConnectingGoogle,
+        googleConnectError = googleConnectError,
+        onConnectGoogleClick = onConnectGoogleClick,
         onAutoDriveSyncChange = { viewModel.setAutoDriveSync(context, it) },
         onSyncDriveNow = viewModel::syncToGoogleDriveNow,
         onRestoreDrive = viewModel::restoreFromGoogleDrive,
@@ -154,7 +162,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         onThemeModeChange = viewModel::setThemeMode,
         onBiometricLockChange = viewModel::setBiometricLock,
         onSaveAiConfig = viewModel::saveAiConfig,
-        onBackgroundHealthSyncChange = { viewModel.setBackgroundHealthSync(context, it) },
         onOpenHealthConnectSettings = {
             runCatching {
                 context.startActivity(
@@ -192,6 +199,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 fun SettingsContent(
     state: SettingsUiState,
     notificationAccessEnabled: Boolean,
+    isConnectingGoogle: Boolean = false,
+    googleConnectError: String? = null,
+    onConnectGoogleClick: () -> Unit = {},
     onAutoDriveSyncChange: (Boolean) -> Unit,
     onSyncDriveNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -201,7 +211,6 @@ fun SettingsContent(
     onThemeModeChange: (ThemeMode) -> Unit,
     onBiometricLockChange: (Boolean) -> Unit,
     onSaveAiConfig: (String, String) -> Unit,
-    onBackgroundHealthSyncChange: (Boolean) -> Unit,
     onOpenHealthConnectSettings: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
     onPaymentCaptureChange: (Boolean) -> Unit,
@@ -299,117 +308,36 @@ fun SettingsContent(
             SettingsGroupHeader("GOOGLE ACCOUNT & DRIVE SYNC")
             Spacer(Modifier.size(6.dp))
             AppCard(verticalSpacing = 12.dp) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val initials = (state.settings.googleDisplayName.ifBlank {
-                        state.settings.googleAccountEmail
-                    }).trim().firstOrNull()?.uppercase() ?: "G"
-
-                    if (state.settings.googlePhotoUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = state.settings.googlePhotoUrl,
-                            contentDescription = "Google Profile Photo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(colors.accent.copy(alpha = 0.16f)),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = initials,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.accent,
+                if (!state.settings.isSignedInWithGoogle) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            SectionCardTitle(
+                                icon = Icons.Rounded.CloudDone,
+                                title = "Offline Mode (Local Only)",
+                                subtitle = "Connect Google anytime for optional private Drive AppData backup",
+                                tint = colors.accent,
                             )
                         }
+                        StatusPill(text = "Local", accentColor = colors.textMuted)
                     }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
+                    if (!googleConnectError.isNullOrBlank()) {
                         Text(
-                            text = state.settings.googleDisplayName.ifBlank { "Google Account" },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary,
-                        )
-                        Text(
-                            text = state.settings.googleAccountEmail.ifBlank { "Signed in" },
+                            text = googleConnectError,
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
+                            color = colors.negative,
                         )
                     }
 
-                    val (pillText, pillTint) = when (state.cloudSyncState.status) {
-                        CloudSyncStatus.SYNCING -> "Syncing…" to colors.accent
-                        CloudSyncStatus.ERROR -> "Retry" to colors.negative
-                        CloudSyncStatus.SYNCED -> "Synced" to colors.positive
-                        CloudSyncStatus.IDLE -> if (state.settings.lastDriveSyncEpochMillis > 0L) {
-                            "Backed Up" to colors.positive
-                        } else {
-                            "Ready" to colors.accent
-                        }
-                    }
-                    StatusPill(text = pillText, accentColor = pillTint)
-                }
-
-                val lastSyncLabel = if (state.settings.lastDriveSyncEpochMillis > 0L) {
-                    "Last Google Drive sync: ${formatSyncTimestamp(state.settings.lastDriveSyncEpochMillis)}"
-                } else {
-                    "Not synced to Google Drive yet"
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloudDone,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = lastSyncLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
-
-                if (state.cloudSyncState.status == CloudSyncStatus.ERROR && !state.cloudSyncState.message.isNullOrBlank()) {
-                    Text(
-                        text = state.cloudSyncState.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.negative,
-                    )
-                }
-
-                ToggleRow(
-                    title = "Auto-Sync with Google Drive",
-                    subtitle = "Automatically back up to your private Drive AppData folder when leaving the app & periodically",
-                    checked = state.settings.autoDriveSyncEnabled,
-                    onCheckedChange = onAutoDriveSyncChange,
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
                     Button(
-                        onClick = onSyncDriveNow,
-                        enabled = !state.isBusy,
+                        onClick = onConnectGoogleClick,
+                        enabled = !isConnectingGoogle && !state.isBusy,
                         shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CloudUpload,
@@ -417,38 +345,163 @@ fun SettingsContent(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Sync Now")
+                        Text(
+                            if (isConnectingGoogle) "Connecting to Google…" else "Connect Google Account",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
-                    OutlinedButton(
-                        onClick = { showRestoreDriveDialog = true },
-                        enabled = !state.isBusy,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f),
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        val initials = (state.settings.googleDisplayName.ifBlank {
+                            state.settings.googleAccountEmail
+                        }).trim().firstOrNull()?.uppercase() ?: "G"
+
+                        if (state.settings.googlePhotoUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = state.settings.googlePhotoUrl,
+                                contentDescription = "Google Profile Photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accent.copy(alpha = 0.16f)),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.accent,
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = state.settings.googleDisplayName.ifBlank { "Google Account" },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                            )
+                            Text(
+                                text = state.settings.googleAccountEmail.ifBlank { "Signed in" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                        }
+
+                        val (pillText, pillTint) = when (state.cloudSyncState.status) {
+                            CloudSyncStatus.SYNCING -> "Syncing…" to colors.accent
+                            CloudSyncStatus.ERROR -> "Retry" to colors.negative
+                            CloudSyncStatus.SYNCED -> "Synced" to colors.positive
+                            CloudSyncStatus.IDLE -> if (state.settings.lastDriveSyncEpochMillis > 0L) {
+                                "Backed Up" to colors.positive
+                            } else {
+                                "Ready" to colors.accent
+                            }
+                        }
+                        StatusPill(text = pillText, accentColor = pillTint)
+                    }
+
+                    val lastSyncLabel = if (state.settings.lastDriveSyncEpochMillis > 0L) {
+                        "Last Google Drive sync: ${formatSyncTimestamp(state.settings.lastDriveSyncEpochMillis)}"
+                    } else {
+                        "Not synced to Google Drive yet"
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CloudDownload,
+                            imageVector = Icons.Rounded.CloudDone,
                             contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = lastSyncLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+
+                    if (state.cloudSyncState.status == CloudSyncStatus.ERROR && !state.cloudSyncState.message.isNullOrBlank()) {
+                        Text(
+                            text = state.cloudSyncState.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.negative,
+                        )
+                    }
+
+                    ToggleRow(
+                        title = "Auto-Sync with Google Drive",
+                        subtitle = "Automatically back up to your private Drive AppData folder when leaving the app & periodically",
+                        checked = state.settings.autoDriveSyncEnabled,
+                        onCheckedChange = onAutoDriveSyncChange,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = onSyncDriveNow,
+                            enabled = !state.isBusy,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudUpload,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sync Now")
+                        }
+                        OutlinedButton(
+                            onClick = { showRestoreDriveDialog = true },
+                            enabled = !state.isBusy,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Restore")
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { showSignOutDialog = true },
+                        enabled = !state.isBusy,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Logout,
+                            contentDescription = null,
+                            tint = colors.negative,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Restore")
+                        Text("Sign Out of Google", color = colors.negative)
                     }
-                }
-
-                OutlinedButton(
-                    onClick = { showSignOutDialog = true },
-                    enabled = !state.isBusy,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Logout,
-                        contentDescription = null,
-                        tint = colors.negative,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("Sign Out of Google", color = colors.negative)
                 }
             }
         }
@@ -519,7 +572,7 @@ fun SettingsContent(
                 SectionCardTitle(
                     icon = Icons.Rounded.Fingerprint,
                     title = "Privacy & Biometrics",
-                    subtitle = "All personal data remains encrypted locally on device",
+                    subtitle = "Biometric prompt + screen privacy (FLAG_SECURE) for local app data",
                     tint = colors.positive,
                 )
                 ToggleRow(
@@ -622,7 +675,7 @@ fun SettingsContent(
                 SectionCardTitle(
                     icon = Icons.Rounded.HealthAndSafety,
                     title = "Health Connect & Sensors",
-                    subtitle = "Sync steps, sleep, heart rate, and calories from Samsung Health",
+                    subtitle = "Sync steps, sleep, heart rate, and calories from Health Connect while app is open",
                     tint = colors.health,
                 )
                 Row(
@@ -643,12 +696,6 @@ fun SettingsContent(
                         Text("Manage", color = colors.health)
                     }
                 }
-                ToggleRow(
-                    title = "Periodic Background Sync",
-                    subtitle = "Refresh Health Connect snapshots every 4 hours via WorkManager.",
-                    checked = state.settings.backgroundHealthSyncEnabled,
-                    onCheckedChange = onBackgroundHealthSyncChange,
-                )
 
                 HorizontalDivider(thickness = 1.dp, color = colors.border.copy(alpha = 0.7f))
 
@@ -915,7 +962,7 @@ fun SettingsContent(
                         SectionCardTitle(
                             icon = Icons.Rounded.VerifiedUser,
                             title = "Privacy & Security Controls",
-                            subtitle = "TLS 1.3 · ${if (state.isHardwareEncrypted) "AES-256 Keystore" else "Local Storage"} · Google Limited Use",
+                            subtitle = "TLS 1.3 · ${if (state.isHardwareEncrypted) "AES-256 Keystore" else "Session-Only Key"} · Google Limited Use",
                             tint = colors.positive,
                         )
                     }
@@ -1206,7 +1253,6 @@ private fun SettingsScreenPreview() {
             onThemeModeChange = {},
             onBiometricLockChange = {},
             onSaveAiConfig = { _, _ -> },
-            onBackgroundHealthSyncChange = {},
             onOpenHealthConnectSettings = {},
             onOpenNotificationAccessSettings = {},
             onPaymentCaptureChange = {},

@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ fun GoogleSignInGateScreen(
     statusMessage: String?,
     errorMessage: String?,
     onSignInClick: () -> Unit,
+    onContinueOfflineClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
     var activeLegalDoc by remember { mutableStateOf<LegalDocumentType?>(null) }
@@ -103,7 +105,7 @@ fun GoogleSignInGateScreen(
                 )
 
                 Text(
-                    text = "Sign in with your Google account to unlock the app and keep your finance, nutrition, health, and settings safely synced to your private Google Drive.",
+                    text = "Sign in with your Google account to keep your finance, nutrition, health, and settings synced to your private Google Drive—or continue offline on this device.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
@@ -181,6 +183,20 @@ fun GoogleSignInGateScreen(
                 } else {
                     Text("Continue with Google", style = MaterialTheme.typography.labelLarge)
                 }
+            }
+
+            OutlinedButton(
+                onClick = onContinueOfflineClick,
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 13.dp),
+            ) {
+                Text(
+                    text = "Continue Offline (Local Only)",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textPrimary,
+                )
             }
 
             Column(
@@ -278,6 +294,7 @@ private fun GoogleSignInGatePreview() {
             statusMessage = null,
             errorMessage = null,
             onSignInClick = {},
+            onContinueOfflineClick = {},
         )
     }
 }

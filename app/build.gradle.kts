@@ -1,9 +1,26 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.google.gms.google.services)
+}
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingProp(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() }
+        ?: localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
@@ -13,20 +30,37 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.financialcontrolapp"
+        applicationId = "io.github.galeinme.lifeos"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        val storePath = signingProp("RELEASE_STORE_FILE")
+        val storePwd = signingProp("RELEASE_STORE_PASSWORD")
+        val alias = signingProp("RELEASE_KEY_ALIAS")
+        val keyPwd = signingProp("RELEASE_KEY_PASSWORD")
+        if (storePath != null && storePwd != null && alias != null && keyPwd != null) {
+            create("release") {
+                storeFile = rootProject.file(storePath)
+                storePassword = storePwd
+                keyAlias = alias
+                keyPassword = keyPwd
+            }
+        }
     }
 
     buildTypes {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+            signingConfigs.findByName("release")?.let { releaseSigning ->
+                signingConfig = releaseSigning
             }
         }
     }
