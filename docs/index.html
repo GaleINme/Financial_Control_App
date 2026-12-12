@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOS — Personal Finance, Food, Health &amp; Comms for Android</title>
+  <title>LifeOS — Private Finance, Food, Health &amp; Comms for Android</title>
+  <meta name="description" content="Offline-first Android personal operating system for Finance, Food Vision, Health Connect, and Unified Comms. Free signed APK download, zero trackers, optional private Google Drive AppData sync." />
+  <meta property="og:title" content="LifeOS — Private Finance, Food, Health &amp; Comms for Android" />
+  <meta property="og:description" content="Offline-first native Android app built with Kotlin &amp; Jetpack Compose. Download the free 3.6 MB signed Release APK directly from GitHub." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://galeinme.github.io/Financial_Control_App/" />
   <style>
     :root {
       --bg: #080d16;
@@ -33,6 +38,16 @@
       min-height: 100vh;
     }
 
+    code {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.85em;
+    }
+
+    a { color: var(--cyan); }
+
     .container {
       max-width: 1040px;
       margin: 0 auto;
@@ -55,6 +70,8 @@
       font-weight: 800;
       font-size: 1.15rem;
       letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
     }
 
     .brand-dot {
@@ -82,7 +99,7 @@
 
     .hero {
       text-align: center;
-      padding: 40px 12px 52px;
+      padding: 36px 12px 44px;
     }
 
     .badge {
@@ -116,15 +133,15 @@
 
     .subtitle {
       color: var(--muted);
-      font-size: 1.08rem;
-      max-width: 680px;
-      margin: 0 auto 32px;
+      font-size: 1.06rem;
+      max-width: 690px;
+      margin: 0 auto 30px;
     }
 
     .cta-row {
       display: flex;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 18px;
     }
@@ -134,10 +151,10 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 14px 26px;
+      padding: 14px 24px;
       border-radius: 14px;
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       text-decoration: none;
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
@@ -167,6 +184,25 @@
     .meta-note {
       font-size: 0.84rem;
       color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .highlights {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
     }
 
     .section-title {
@@ -247,8 +283,30 @@
     .step h4 { margin-bottom: 6px; font-size: 1rem; }
     .step p { color: var(--muted); font-size: 0.88rem; }
 
+    .notice-box {
+      margin-top: 22px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+
+    .notice-box h3 {
+      color: #fcd34d;
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+    }
+
+    .notice-box ul {
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    .notice-box li { margin-bottom: 6px; }
+
     .privacy-box {
-      margin-top: 40px;
+      margin-top: 36px;
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.10), rgba(56, 189, 248, 0.08));
       border: 1px solid rgba(16, 185, 129, 0.28);
       border-radius: 18px;
@@ -276,17 +334,17 @@
 <body>
   <div class="container">
     <nav>
-      <div class="brand">
+      <a class="brand" href="index.html">
         <span class="brand-dot"></span>
         <span>LifeOS</span>
-      </div>
+      </a>
       <div class="nav-links">
         <a href="#modules">Modules</a>
-        <a href="#install">Phone Install</a>
+        <a href="#install">Install APK</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="terms.html">Terms</a>
         <a href="data-deletion.html">Data Deletion</a>
-        <a href="https://github.com/GaleINme/Financial_Control_App">GitHub Repo</a>
+        <a href="https://github.com/GaleINme/Financial_Control_App" target="_blank" rel="noopener">GitHub</a>
       </div>
     </nav>
 
@@ -300,13 +358,23 @@
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" id="download-apk-btn" href="https://github.com/GaleINme/Financial_Control_App/releases/latest/download/LifeOS-latest.apk">
-          ⬇ Download Latest APK
+          ⬇ Download APK (v1.4.0)
         </a>
-        <a class="btn btn-secondary" href="https://github.com/GaleINme/Financial_Control_App/releases/latest">
-          Release Notes &amp; SHA-256
+        <a class="btn btn-secondary" id="release-notes-btn" href="https://github.com/GaleINme/Financial_Control_App/releases/latest">
+          Release Notes
+        </a>
+        <a class="btn btn-secondary" id="checksum-btn" href="https://github.com/GaleINme/Financial_Control_App/releases/download/v1.4.0/LifeOS-v1.4.0.sha256">
+          SHA-256
         </a>
       </div>
-      <p class="meta-note" id="release-meta">Android 8.0+ (API 26) · Signed &amp; R8-optimized APK (<code>io.github.galeinme.lifeos</code>) · Free direct install</p>
+      <p class="meta-note" id="release-meta">Android 8.0+ (API 26) · 3.6 MB Signed &amp; R8-optimized APK (<code>io.github.galeinme.lifeos</code>) · Free direct install</p>
+      <div class="highlights">
+        <span class="pill">100% Offline Mode</span>
+        <span class="pill">Zero Ads &amp; Zero Telemetry</span>
+        <span class="pill">Optional Private Drive AppData</span>
+        <span class="pill">Biometric + FLAG_SECURE</span>
+        <span class="pill">16 KB Page-Size Ready</span>
+      </div>
     </section>
 
     <h2 id="modules" class="section-title">Five Integrated Modules</h2>
@@ -348,12 +416,12 @@
       <div class="step">
         <div class="step-num">1</div>
         <h4>Download the Signed APK</h4>
-        <p>Open this page on your Android phone and tap <strong>Download Latest APK</strong> above.</p>
+        <p>Open this page on your Android phone and tap <strong>Download APK</strong> above (or verify the SHA-256 checksum first).</p>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <h4>Allow &amp; Install</h4>
-        <p>Tap <code>LifeOS-latest.apk</code> and allow <em>Install unknown apps</em>. If Play Protect warns about a new sideloaded key, tap <strong>More details → Install anyway</strong>. On Android 13+, unlock Notification Access via <em>App Info → ⋮ → Allow restricted settings</em>.</p>
+        <p>Tap the downloaded APK and allow <em>Install unknown apps</em> for your browser. See the Play Protect note below if Android warns about sideloading.</p>
       </div>
       <div class="step">
         <div class="step-num">3</div>
@@ -365,6 +433,15 @@
         <h4>Auto-Updates (Optional)</h4>
         <p>Want automatic update alerts? Install <a href="https://obtainium.imranr.dev/" target="_blank" rel="noopener">Obtainium</a> and add <code>https://github.com/GaleINme/Financial_Control_App</code>.</p>
       </div>
+    </div>
+
+    <div class="notice-box">
+      <h3>Sideloading Tips: Google Play Protect &amp; Android 13+ Restricted Settings</h3>
+      <ul>
+        <li><strong>Play Protect warning ("More details"):</strong> Because LifeOS is distributed directly from GitHub (outside Google Play) and declares optional Notification Access for the Comms Hub, Play Protect may show a warning. Tap <strong>More details → Install anyway</strong>.</li>
+        <li><strong>Play Protect Enhanced Fraud Protection (hard block):</strong> On Android 14+ in regions with strict sideload blocking (e.g., MY, SG), either install via <code>adb install -r LifeOS-v1.4.0.apk</code>, or temporarily toggle off <em>Play Store → Profile → Play Protect → ⚙️ → Scan apps</em>, install LifeOS, then turn Play Protect right back on.</li>
+        <li><strong>Enabling Notification Access on Android 13+:</strong> Android grays out Notification Access for sideloaded apps until you unlock it once via <em>Phone Settings → Apps → LifeOS → ⋮ (top-right) → Allow restricted settings</em>.</li>
+      </ul>
     </div>
 
     <div class="privacy-box">
@@ -382,7 +459,7 @@
         <a href="privacy.html">Privacy Policy</a> ·
         <a href="terms.html">Terms of Service</a> ·
         <a href="data-deletion.html">Data Deletion</a> ·
-        <a href="https://github.com/GaleINme/Financial_Control_App">GitHub</a>
+        <a href="https://github.com/GaleINme/Financial_Control_App" target="_blank" rel="noopener">GitHub</a>
       </span>
     </footer>
   </div>
@@ -394,8 +471,10 @@
         if (!res.ok) return;
         const rel = await res.json();
         const tag = rel.tag_name;
-        const apk = (rel.assets || []).find(a => a.name.endsWith(".apk") && !a.name.endsWith("-latest.apk"))
-          || (rel.assets || []).find(a => a.name.endsWith(".apk"));
+        const assets = rel.assets || [];
+        const apk = assets.find(a => a.name.endsWith(".apk") && !a.name.endsWith("-latest.apk"))
+          || assets.find(a => a.name.endsWith(".apk"));
+        const sha = assets.find(a => a.name.endsWith(".sha256"));
         if (tag) {
           const badge = document.getElementById("release-badge");
           if (badge) badge.textContent = `${tag} · Signed Release APK · Kotlin & Jetpack Compose`;
@@ -404,14 +483,18 @@
             btn.textContent = `⬇ Download APK (${tag})`;
             if (apk && apk.browser_download_url) btn.href = apk.browser_download_url;
           }
+          const notesBtn = document.getElementById("release-notes-btn");
+          if (notesBtn && rel.html_url) notesBtn.href = rel.html_url;
+          const shaBtn = document.getElementById("checksum-btn");
+          if (shaBtn && sha && sha.browser_download_url) shaBtn.href = sha.browser_download_url;
           if (apk && apk.size) {
             const mb = (apk.size / (1024 * 1024)).toFixed(1);
             const meta = document.getElementById("release-meta");
-            if (meta) meta.textContent = `Android 8.0+ (API 26) · ${mb} MB Signed Release APK (io.github.galeinme.lifeos) · Free direct install`;
+            if (meta) meta.innerHTML = `Android 8.0+ (API 26) · ${mb} MB Signed &amp; R8-optimized APK (<code>io.github.galeinme.lifeos</code>) · Free direct install`;
           }
         }
       } catch (_) {
-        // Fallback to static latest download URL
+        // Fallback to static latest release URLs
       }
     })();
   </script>
