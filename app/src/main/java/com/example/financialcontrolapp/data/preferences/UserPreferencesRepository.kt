@@ -34,7 +34,6 @@ data class UserSettings(
     val liquidCashReserve: Double = 10000.0,
     val biometricLockEnabled: Boolean = false,
     val paymentCaptureEnabled: Boolean = false,
-    val backgroundHealthSyncEnabled: Boolean = false,
     val watchedPaymentPackages: Set<String> = DEFAULT_PAYMENT_PACKAGES,
     val googleAccountEmail: String = "",
     val googleDisplayName: String = "",
@@ -104,7 +103,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LIQUID_CASH_RESERVE = doublePreferencesKey("liquid_cash_reserve")
         val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
         val PAYMENT_CAPTURE_ENABLED = booleanPreferencesKey("payment_capture_enabled")
-        val BACKGROUND_HEALTH_SYNC_ENABLED = booleanPreferencesKey("background_health_sync_enabled")
         val WATCHED_PAYMENT_PACKAGES = stringSetPreferencesKey("watched_payment_packages")
         val GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("google_account_email")
         val GOOGLE_DISPLAY_NAME = stringPreferencesKey("google_display_name")
@@ -132,7 +130,6 @@ class UserPreferencesRepository(private val context: Context) {
             liquidCashReserve = prefs[Keys.LIQUID_CASH_RESERVE] ?: 10000.0,
             biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false,
             paymentCaptureEnabled = prefs[Keys.PAYMENT_CAPTURE_ENABLED] ?: false,
-            backgroundHealthSyncEnabled = prefs[Keys.BACKGROUND_HEALTH_SYNC_ENABLED] ?: false,
             watchedPaymentPackages = prefs[Keys.WATCHED_PAYMENT_PACKAGES]
                 ?: UserSettings.DEFAULT_PAYMENT_PACKAGES,
             googleAccountEmail = prefs[Keys.GOOGLE_ACCOUNT_EMAIL].orEmpty(),
@@ -186,10 +183,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setPaymentCaptureEnabled(enabled: Boolean) {
         context.userSettingsDataStore.edit { it[Keys.PAYMENT_CAPTURE_ENABLED] = enabled }
-    }
-
-    suspend fun setBackgroundHealthSyncEnabled(enabled: Boolean) {
-        context.userSettingsDataStore.edit { it[Keys.BACKGROUND_HEALTH_SYNC_ENABLED] = enabled }
     }
 
     suspend fun updateWatchedPaymentPackages(packages: Set<String>) {
@@ -248,7 +241,6 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.LIQUID_CASH_RESERVE] = settings.liquidCashReserve
             prefs[Keys.BIOMETRIC_LOCK_ENABLED] = settings.biometricLockEnabled
             prefs[Keys.PAYMENT_CAPTURE_ENABLED] = settings.paymentCaptureEnabled
-            prefs[Keys.BACKGROUND_HEALTH_SYNC_ENABLED] = settings.backgroundHealthSyncEnabled
             prefs[Keys.WATCHED_PAYMENT_PACKAGES] = settings.watchedPaymentPackages
             prefs[Keys.AUTO_DRIVE_SYNC_ENABLED] = settings.autoDriveSyncEnabled
         }

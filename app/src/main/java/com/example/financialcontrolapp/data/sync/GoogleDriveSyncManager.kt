@@ -14,7 +14,6 @@ import com.example.financialcontrolapp.data.preferences.SecurePrefsManager
 import com.example.financialcontrolapp.data.preferences.UserPreferencesRepository
 import com.example.financialcontrolapp.data.remote.GoogleAuthExpiredException
 import com.example.financialcontrolapp.data.remote.GoogleDriveRestClient
-import com.example.financialcontrolapp.service.health.HealthSyncWorker
 import com.example.financialcontrolapp.service.notifications.NotificationActionCache
 import com.example.financialcontrolapp.service.sync.DriveSyncWorker
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
@@ -279,7 +278,7 @@ class GoogleDriveSyncManager(
     /**
      * Full account & data erasure (Google Play Account Deletion Policy, GDPR Art. 17,
      * ISO/IEC 27701 §7.3.6, RFC 7009 OAuth Token Revocation):
-     * 1. Cancels background Drive & Health sync workers.
+     * 1. Cancels background Drive sync workers.
      * 2. Deletes the Google Drive AppData backup file (best-effort if online).
      * 3. Revokes the Google OAuth 2.0 token server-side via RFC 7009 and clears cached tokens.
      * 4. Wipes all local Room DB tables, encrypted API keys, DataStore settings, and cached intents.
@@ -287,7 +286,6 @@ class GoogleDriveSyncManager(
     suspend fun deleteAccountAndAllData(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             DriveSyncWorker.cancelAllSync(context)
-            HealthSyncWorker.cancelPeriodicSync(context)
             NotificationActionCache.clearAll()
 
             val tokenForCleanup = lastAccessToken ?: runCatching { acquireSilentAccessToken() }.getOrNull()

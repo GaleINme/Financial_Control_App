@@ -12,7 +12,6 @@ import com.example.financialcontrolapp.data.preferences.UserSettings
 import com.example.financialcontrolapp.data.sync.CloudSyncState
 import com.example.financialcontrolapp.data.sync.GoogleDriveSyncManager
 import com.example.financialcontrolapp.di.AppContainer
-import com.example.financialcontrolapp.service.health.HealthSyncWorker
 import com.example.financialcontrolapp.service.sync.DriveSyncWorker
 import com.example.financialcontrolapp.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -225,19 +224,6 @@ class SettingsViewModel(
                 .toSet()
             preferencesRepository.updateWatchedPaymentPackages(pkgs)
             statusMessage.value = "Updated ${pkgs.size} watched banking/e-wallet packages."
-        }
-    }
-
-    fun setBackgroundHealthSync(context: Context, enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setBackgroundHealthSyncEnabled(enabled)
-            if (enabled) {
-                HealthSyncWorker.schedulePeriodicSync(context)
-                statusMessage.value = "Scheduled periodic Health Connect background sync."
-            } else {
-                HealthSyncWorker.cancelPeriodicSync(context)
-                statusMessage.value = "Cancelled periodic background sync."
-            }
         }
     }
 
